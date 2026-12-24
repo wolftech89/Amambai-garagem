@@ -1,0 +1,6 @@
+{
+  "name": "Amambai Garagem de Ônibus",
+  "description": "Sistema de gestão de frota, manutenções, abastecimentos, linhas, financeiro, importação de planilhas e API REST segura para agentes OpenBot e app Android.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

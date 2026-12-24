@@ -1,0 +1,474 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Rede de segurança global: nega tudo por padrão
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -----------------------------------------------------------------------
+    // Funções auxiliares globais
+    // -----------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified() && request.auth.token.email == 'rodrigolonewolf@gmail.com';
+    }
+
+    function userDocExists() {
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isActiveUser() {
+      return isBootstrappedAdmin() || (
+        userDocExists() && getUserData().ativo == true
+      );
+    }
+
+    function userRole() {
+      return isBootstrappedAdmin() ? 'admin_ti' : (
+        userDocExists() ? getUserData().role : 'none'
+      );
+    }
+
+    function isAdminTi() {
+      return isBootstrappedAdmin() || (isVerified() && isActiveUser() && userRole() == 'admin_ti');
+    }
+
+    function isGestorOrAdmin() {
+      return isActiveUser() && (userRole() == 'admin_ti' || userRole() == 'gestor');
+    }
+
+    function isFleetManagerOrAdmin() {
+      return isActiveUser() && (userRole() == 'admin_ti' || userRole() == 'gestor_frota');
+    }
+
+    function isOperationalStaff() {
+      return isActiveUser() && (
+        userRole() == 'admin_ti' ||
+        userRole() == 'gestor_frota' ||
+        userRole() == 'mecanico'
+      );
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptionalNumber(data, field, minVal, maxVal) {
+      return !(field in data) || (
+        (data[field] is number) && data[field] >= minVal && data[field] <= maxVal
+      );
+    }
+
+    function isValidOrigin(val) {
+      return val is string && val in ['web', 'planilha', 'api_openbot', 'android'];
+    }
+
+    function isValidDateString(val) {
+      return val is string && val.size() >= 10 && val.size() <= 32;
+    }
+
+    // -----------------------------------------------------------------------
+    // Validadores de entidade (Validation Blueprints)
+    // -----------------------------------------------------------------------
+    function isValidUserProfile(data) {
+      return data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.uid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.nome is string && data.nome.size() >= 2 && data.nome.size() <= 120 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.role is string && data.role in ['admin_ti', 'gestor', 'gestor_frota', 'mecanico'] &&
+        data.ativo is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLine(data) {
+      return data.codigo is string && data.codigo.size() >= 1 && data.codigo.size() <= 32 &&
+        data.nome is string && data.nome.size() >= 2 && data.nome.size() <= 120 &&
+        data.origem is string && data.origem.size() >= 2 && data.origem.size() <= 100 &&
+        data.destino is string && data.destino.size() >= 2 && data.destino.size() <= 100 &&
+        data.distanciaKm is number && data.distanciaKm >= 0 && data.distanciaKm <= 10000 &&
+        data.ativa is bool &&
+        isOptionalString(data, 'horarios', 200) &&
+        isOptionalString(data, 'observacoes', 500) &&
+        data.createdBy is string && data.createdBy.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidBus(data) {
+      return data.prefixo is string && data.prefixo.size() >= 1 && data.prefixo.size() <= 24 &&
+        data.placa is string && data.placa.size() >= 6 && data.placa.size() <= 12 &&
+        data.marca is string && data.marca.size() >= 1 && data.marca.size() <= 60 &&
+        data.modelo is string && data.modelo.size() >= 1 && data.modelo.size() <= 80 &&
+        data.ano is number && data.ano >= 1970 && data.ano <= 2035 &&
+        data.capacidade is number && data.capacidade >= 1 && data.capacidade <= 160 &&
+        data.kmAtual is number && data.kmAtual >= 0 && data.kmAtual <= 9999999 &&
+        data.status is string && data.status in ['ativo', 'manutencao', 'inativo'] &&
+        isOptionalString(data, 'chassi', 40) &&
+        isOptionalString(data, 'linhaId', 128) &&
+        isOptionalString(data, 'observacoes', 600) &&
+        data.createdBy is string && data.createdBy.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidFuelLog(data) {
+      return data.busId is string && isValidId(data.busId) &&
+        isOptionalString(data, 'busPrefixo', 24) &&
+        isValidDateString(data.data) &&
+        data.kmAnterior is number && data.kmAnterior >= 0 && data.kmAnterior <= 9999999 &&
+        data.kmAtual is number && data.kmAtual >= 0 && data.kmAtual <= 9999999 &&
+        data.kmAtual >= data.kmAnterior &&
+        data.litros is number && data.litros > 0 && data.litros <= 2500 &&
+        data.valorTotal is number && data.valorTotal >= 0 && data.valorTotal <= 100000 &&
+        data.valorLitro is number && data.valorLitro >= 0 && data.valorLitro <= 100 &&
+        data.tanqueCheio is bool &&
+        isOptionalString(data, 'posto', 120) &&
+        isOptionalString(data, 'motorista', 120) &&
+        isOptionalNumber(data, 'consumoKmL', 0, 50) &&
+        isOptionalString(data, 'observacoes', 400) &&
+        isValidOrigin(data.origem) &&
+        data.createdBy is string && data.createdBy.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMileageLog(data) {
+      return data.busId is string && isValidId(data.busId) &&
+        isOptionalString(data, 'busPrefixo', 24) &&
+        isValidDateString(data.data) &&
+        data.kmAnterior is number && data.kmAnterior >= 0 && data.kmAnterior <= 9999999 &&
+        data.kmAtual is number && data.kmAtual >= 0 && data.kmAtual <= 9999999 &&
+        data.kmAtual >= data.kmAnterior &&
+        data.kmPercorrido is number && data.kmPercorrido >= 0 && data.kmPercorrido <= 100000 &&
+        isOptionalString(data, 'linhaId', 128) &&
+        isOptionalString(data, 'motorista', 120) &&
+        isOptionalString(data, 'observacoes', 400) &&
+        isValidOrigin(data.origem) &&
+        data.createdBy is string && data.createdBy.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMaintenance(data) {
+      return data.busId is string && isValidId(data.busId) &&
+        isOptionalString(data, 'busPrefixo', 24) &&
+        isValidDateString(data.data) &&
+        data.tipo is string && data.tipo in ['preventiva', 'corretiva', 'pneu', 'eletrica', 'revisao', 'funilaria'] &&
+        data.descricao is string && data.descricao.size() >= 2 && data.descricao.size() <= 300 &&
+        isOptionalString(data, 'pecas', 400) &&
+        isOptionalString(data, 'fornecedorOficina', 140) &&
+        data.kmNoServico is number && data.kmNoServico >= 0 && data.kmNoServico <= 9999999 &&
+        data.valor is number && data.valor >= 0 && data.valor <= 1000000 &&
+        data.status is string && data.status in ['agendada', 'em_andamento', 'concluida'] &&
+        isOptionalNumber(data, 'proximaRevisaoKm', 0, 9999999) &&
+        isOptionalString(data, 'proximaRevisaoData', 32) &&
+        isValidOrigin(data.origem) &&
+        data.createdBy is string && data.createdBy.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidFinancialEntry(data) {
+      return data.tipo is string && data.tipo in ['entrada_passagem', 'entrada_contrato', 'despesa_extra'] &&
+        data.categoria is string && data.categoria.size() >= 1 && data.categoria.size() <= 80 &&
+        data.descricao is string && data.descricao.size() >= 2 && data.descricao.size() <= 240 &&
+        isOptionalString(data, 'busId', 128) &&
+        isOptionalString(data, 'linhaId', 128) &&
+        isValidDateString(data.data) &&
+        data.valor is number && data.valor >= 0 && data.valor <= 100000000 &&
+        isOptionalString(data, 'origemReferencia', 120) &&
+        data.status is string && data.status in ['confirmado', 'pendente'] &&
+        isValidOrigin(data.origem) &&
+        data.createdBy is string && data.createdBy.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // -----------------------------------------------------------------------
+    // /users/{userId} — Isolamento de PII (apenas dono ou Admin TI)
+    // -----------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (
+        request.auth.uid == userId || isAdminTi()
+      );
+      allow list: if isAdminTi();
+
+      allow create: if isSignedIn() && isValidId(userId) && isValidUserProfile(incoming()) &&
+        incoming().keys().hasAll(['uid', 'nome', 'email', 'role', 'ativo', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['uid', 'nome', 'email', 'role', 'ativo', 'createdAt', 'updatedAt']) &&
+        incoming().uid == userId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time && (
+          isAdminTi() ||
+          (
+            isBootstrappedAdmin() &&
+            userId == request.auth.uid &&
+            incoming().role == 'admin_ti' &&
+            incoming().ativo == true
+          )
+        );
+
+      allow update: if isSignedIn() && isValidId(userId) && isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (isAdminTi() && incoming().diff(existing()).affectedKeys().hasOnly(['nome', 'email', 'role', 'ativo', 'updatedAt'])) ||
+          (
+            isVerified() &&
+            request.auth.uid == userId &&
+            incoming().role == existing().role &&
+            incoming().ativo == existing().ativo &&
+            incoming().email == existing().email &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['nome', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isAdminTi() && isValidId(userId) && userId != request.auth.uid;
+    }
+
+    // -----------------------------------------------------------------------
+    // /lines/{lineId} — Linhas de ônibus
+    // -----------------------------------------------------------------------
+    match /lines/{lineId} {
+      allow get: if isActiveUser() && isValidId(lineId);
+      allow list: if isActiveUser();
+
+      allow create: if isVerified() && isValidId(lineId) && isValidLine(incoming()) &&
+        incoming().keys().hasAll(['codigo', 'nome', 'origem', 'destino', 'distanciaKm', 'ativa', 'createdBy', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['codigo', 'nome', 'origem', 'destino', 'distanciaKm', 'horarios', 'ativa', 'observacoes', 'createdBy', 'createdAt', 'updatedAt']) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isFleetManagerOrAdmin();
+
+      allow update: if isVerified() && isValidId(lineId) && isValidLine(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isFleetManagerOrAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['codigo', 'nome', 'origem', 'destino', 'distanciaKm', 'horarios', 'ativa', 'observacoes', 'updatedAt']);
+
+      allow delete: if isAdminTi() && isValidId(lineId);
+    }
+
+    // -----------------------------------------------------------------------
+    // /buses/{busId} — Frota de ônibus
+    // -----------------------------------------------------------------------
+    match /buses/{busId} {
+      allow get: if isActiveUser() && isValidId(busId);
+      allow list: if isActiveUser();
+
+      allow create: if isVerified() && isValidId(busId) && isValidBus(incoming()) &&
+        incoming().keys().hasAll(['prefixo', 'placa', 'marca', 'modelo', 'ano', 'capacidade', 'kmAtual', 'status', 'createdBy', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['prefixo', 'placa', 'marca', 'modelo', 'ano', 'capacidade', 'chassi', 'kmAtual', 'status', 'linhaId', 'observacoes', 'createdBy', 'createdAt', 'updatedAt']) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isFleetManagerOrAdmin();
+
+      allow update: if isVerified() && isValidId(busId) && isValidBus(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (
+            isFleetManagerOrAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['prefixo', 'placa', 'marca', 'modelo', 'ano', 'capacidade', 'chassi', 'kmAtual', 'status', 'linhaId', 'observacoes', 'updatedAt'])
+          ) ||
+          (
+            isOperationalStaff() &&
+            incoming().kmAtual >= existing().kmAtual &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['kmAtual', 'status', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isAdminTi() && isValidId(busId);
+    }
+
+    // -----------------------------------------------------------------------
+    // /fuel_logs/{logId} — Abastecimentos
+    // -----------------------------------------------------------------------
+    match /fuel_logs/{logId} {
+      allow get: if isActiveUser() && isValidId(logId);
+      allow list: if isActiveUser();
+
+      allow create: if isVerified() && isValidId(logId) && isValidFuelLog(incoming()) &&
+        incoming().keys().hasAll(['busId', 'data', 'kmAnterior', 'kmAtual', 'litros', 'valorTotal', 'valorLitro', 'tanqueCheio', 'origem', 'createdBy', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['busId', 'busPrefixo', 'data', 'kmAnterior', 'kmAtual', 'litros', 'valorTotal', 'valorLitro', 'tanqueCheio', 'posto', 'motorista', 'consumoKmL', 'observacoes', 'origem', 'createdBy', 'createdAt', 'updatedAt']) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isOperationalStaff() &&
+        exists(/databases/$(database)/documents/buses/$(incoming().busId));
+
+      allow update: if isVerified() && isValidId(logId) && isValidFuelLog(incoming()) &&
+        incoming().busId == existing().busId &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isFleetManagerOrAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['busPrefixo', 'data', 'kmAnterior', 'kmAtual', 'litros', 'valorTotal', 'valorLitro', 'tanqueCheio', 'posto', 'motorista', 'consumoKmL', 'observacoes', 'updatedAt']);
+
+      allow delete: if isAdminTi() && isValidId(logId);
+    }
+
+    // -----------------------------------------------------------------------
+    // /mileage_logs/{logId} — Registros de KM
+    // -----------------------------------------------------------------------
+    match /mileage_logs/{logId} {
+      allow get: if isActiveUser() && isValidId(logId);
+      allow list: if isActiveUser();
+
+      allow create: if isVerified() && isValidId(logId) && isValidMileageLog(incoming()) &&
+        incoming().keys().hasAll(['busId', 'data', 'kmAnterior', 'kmAtual', 'kmPercorrido', 'origem', 'createdBy', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['busId', 'busPrefixo', 'data', 'kmAnterior', 'kmAtual', 'kmPercorrido', 'linhaId', 'motorista', 'observacoes', 'origem', 'createdBy', 'createdAt', 'updatedAt']) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isOperationalStaff() &&
+        exists(/databases/$(database)/documents/buses/$(incoming().busId));
+
+      allow update: if isVerified() && isValidId(logId) && isValidMileageLog(incoming()) &&
+        incoming().busId == existing().busId &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isFleetManagerOrAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['busPrefixo', 'data', 'kmAnterior', 'kmAtual', 'kmPercorrido', 'linhaId', 'motorista', 'observacoes', 'updatedAt']);
+
+      allow delete: if isAdminTi() && isValidId(logId);
+    }
+
+    // -----------------------------------------------------------------------
+    // /maintenances/{maintenanceId} — Manutenções
+    // -----------------------------------------------------------------------
+    match /maintenances/{maintenanceId} {
+      allow get: if isActiveUser() && isValidId(maintenanceId);
+      allow list: if isActiveUser();
+
+      allow create: if isVerified() && isValidId(maintenanceId) && isValidMaintenance(incoming()) &&
+        incoming().keys().hasAll(['busId', 'data', 'tipo', 'descricao', 'kmNoServico', 'valor', 'status', 'origem', 'createdBy', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['busId', 'busPrefixo', 'data', 'tipo', 'descricao', 'pecas', 'fornecedorOficina', 'kmNoServico', 'valor', 'status', 'proximaRevisaoKm', 'proximaRevisaoData', 'origem', 'createdBy', 'createdAt', 'updatedAt']) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isOperationalStaff() &&
+        exists(/databases/$(database)/documents/buses/$(incoming().busId));
+
+      allow update: if isVerified() && isValidId(maintenanceId) && isValidMaintenance(incoming()) &&
+        incoming().busId == existing().busId &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (
+            isAdminTi() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['busPrefixo', 'data', 'tipo', 'descricao', 'pecas', 'fornecedorOficina', 'kmNoServico', 'valor', 'status', 'proximaRevisaoKm', 'proximaRevisaoData', 'updatedAt'])
+          ) ||
+          (
+            isOperationalStaff() &&
+            existing().status != 'concluida' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['data', 'tipo', 'descricao', 'pecas', 'fornecedorOficina', 'kmNoServico', 'valor', 'status', 'proximaRevisaoKm', 'proximaRevisaoData', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isAdminTi() && isValidId(maintenanceId);
+    }
+
+    // -----------------------------------------------------------------------
+    // /financial_entries/{entryId} — Entradas e despesas (somente Gestor e Admin TI)
+    // -----------------------------------------------------------------------
+    match /financial_entries/{entryId} {
+      allow get: if isGestorOrAdmin() && isValidId(entryId);
+      allow list: if isGestorOrAdmin();
+
+      allow create: if isVerified() && isValidId(entryId) && isValidFinancialEntry(incoming()) &&
+        incoming().keys().hasAll(['tipo', 'categoria', 'descricao', 'data', 'valor', 'status', 'origem', 'createdBy', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['tipo', 'categoria', 'descricao', 'busId', 'linhaId', 'data', 'valor', 'origemReferencia', 'status', 'origem', 'createdBy', 'createdAt', 'updatedAt']) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isGestorOrAdmin();
+
+      allow update: if isVerified() && isValidId(entryId) && isValidFinancialEntry(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isGestorOrAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['tipo', 'categoria', 'descricao', 'busId', 'linhaId', 'data', 'valor', 'origemReferencia', 'status', 'updatedAt']);
+
+      allow delete: if isAdminTi() && isValidId(entryId);
+    }
+
+    // -----------------------------------------------------------------------
+    // /messages/{messageId} — Mensagens entre colaboradores e agentes de IA
+    // -----------------------------------------------------------------------
+    function isValidChatMessage(data) {
+      return data.conversationId is string && data.conversationId.size() >= 1 && data.conversationId.size() <= 180 &&
+        data.senderId is string && data.senderId.size() >= 1 && data.senderId.size() <= 128 &&
+        data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 120 &&
+        data.senderType is string && data.senderType in ['user', 'agent'] &&
+        isOptionalString(data, 'senderRole', 40) &&
+        data.recipientId is string && data.recipientId.size() >= 1 && data.recipientId.size() <= 128 &&
+        data.recipientName is string && data.recipientName.size() >= 1 && data.recipientName.size() <= 120 &&
+        data.recipientType is string && data.recipientType in ['user', 'agent', 'channel'] &&
+        data.body is string && data.body.size() >= 1 && data.body.size() <= 2000 &&
+        data.createdAtIso is string && data.createdAtIso.size() >= 10 && data.createdAtIso.size() <= 40 &&
+        data.origem is string && data.origem in ['web', 'api_openbot', 'android'] &&
+        data.createdBy is string && data.createdBy.size() <= 128 &&
+        data.createdAt is timestamp;
+    }
+
+    match /messages/{messageId} {
+      allow get: if isActiveUser() && isValidId(messageId) && (
+        isAdminTi() ||
+        resource.data.recipientType == 'channel' ||
+        resource.data.senderId == request.auth.uid ||
+        resource.data.recipientId == request.auth.uid
+      );
+      allow list: if isActiveUser() && (
+        isAdminTi() ||
+        resource.data.recipientType == 'channel' ||
+        resource.data.senderId == request.auth.uid ||
+        resource.data.recipientId == request.auth.uid
+      );
+
+      allow create: if isVerified() && isValidId(messageId) && isValidChatMessage(incoming()) &&
+        incoming().keys().hasAll(['conversationId', 'senderId', 'senderName', 'senderType', 'recipientId', 'recipientName', 'recipientType', 'body', 'createdAtIso', 'origem', 'createdBy', 'createdAt']) &&
+        incoming().keys().hasOnly(['conversationId', 'senderId', 'senderName', 'senderType', 'senderRole', 'recipientId', 'recipientName', 'recipientType', 'body', 'createdAtIso', 'origem', 'createdBy', 'createdAt']) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        isActiveUser() && (
+          isAdminTi() ||
+          (incoming().senderType == 'user' && incoming().senderId == request.auth.uid)
+        );
+
+      allow update: if false;
+      allow delete: if isAdminTi() && isValidId(messageId);
+    }
+  }
+}

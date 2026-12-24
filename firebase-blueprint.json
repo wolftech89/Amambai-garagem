@@ -1,0 +1,206 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Perfil de acesso RBAC de colaborador da garagem Amambai.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nome": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 },
+        "role": { "type": "string", "enum": ["admin_ti", "gestor", "gestor_frota", "mecanico"] },
+        "ativo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "nome", "email", "role", "ativo", "createdAt", "updatedAt"]
+    },
+    "BusLine": {
+      "title": "BusLine",
+      "description": "Linha de ônibus operada pela empresa.",
+      "type": "object",
+      "properties": {
+        "codigo": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "nome": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "origem": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "destino": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "distanciaKm": { "type": "number" },
+        "horarios": { "type": "string", "maxLength": 200 },
+        "ativa": { "type": "boolean" },
+        "observacoes": { "type": "string", "maxLength": 500 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["codigo", "nome", "origem", "destino", "distanciaKm", "ativa", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Bus": {
+      "title": "Bus",
+      "description": "Veículo da frota de ônibus com quilometragem atual e linha alocada.",
+      "type": "object",
+      "properties": {
+        "prefixo": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "placa": { "type": "string", "minLength": 6, "maxLength": 12 },
+        "marca": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "modelo": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "ano": { "type": "number" },
+        "capacidade": { "type": "number" },
+        "chassi": { "type": "string", "maxLength": 40 },
+        "kmAtual": { "type": "number" },
+        "status": { "type": "string", "enum": ["ativo", "manutencao", "inativo"] },
+        "linhaId": { "type": "string", "maxLength": 128 },
+        "observacoes": { "type": "string", "maxLength": 600 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["prefixo", "placa", "marca", "modelo", "ano", "capacidade", "kmAtual", "status", "createdBy", "createdAt", "updatedAt"]
+    },
+    "FuelLog": {
+      "title": "FuelLog",
+      "description": "Registro de abastecimento com odômetro, litros, valor e consumo calculado.",
+      "type": "object",
+      "properties": {
+        "busId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "busPrefixo": { "type": "string", "maxLength": 24 },
+        "data": { "type": "string", "minLength": 10, "maxLength": 32 },
+        "kmAnterior": { "type": "number" },
+        "kmAtual": { "type": "number" },
+        "litros": { "type": "number" },
+        "valorTotal": { "type": "number" },
+        "valorLitro": { "type": "number" },
+        "tanqueCheio": { "type": "boolean" },
+        "posto": { "type": "string", "maxLength": 120 },
+        "motorista": { "type": "string", "maxLength": 120 },
+        "consumoKmL": { "type": "number" },
+        "observacoes": { "type": "string", "maxLength": 400 },
+        "origem": { "type": "string", "enum": ["web", "planilha", "api_openbot", "android"] },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["busId", "data", "kmAnterior", "kmAtual", "litros", "valorTotal", "valorLitro", "tanqueCheio", "origem", "createdBy", "createdAt", "updatedAt"]
+    },
+    "MileageLog": {
+      "title": "MileageLog",
+      "description": "Registro diário ou de viagem de quilometragem do ônibus.",
+      "type": "object",
+      "properties": {
+        "busId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "busPrefixo": { "type": "string", "maxLength": 24 },
+        "data": { "type": "string", "minLength": 10, "maxLength": 32 },
+        "kmAnterior": { "type": "number" },
+        "kmAtual": { "type": "number" },
+        "kmPercorrido": { "type": "number" },
+        "linhaId": { "type": "string", "maxLength": 128 },
+        "motorista": { "type": "string", "maxLength": 120 },
+        "observacoes": { "type": "string", "maxLength": 400 },
+        "origem": { "type": "string", "enum": ["web", "planilha", "api_openbot", "android"] },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["busId", "data", "kmAnterior", "kmAtual", "kmPercorrido", "origem", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Maintenance": {
+      "title": "Maintenance",
+      "description": "Ordem ou histórico de manutenção preventiva/corretiva com data e valor.",
+      "type": "object",
+      "properties": {
+        "busId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "busPrefixo": { "type": "string", "maxLength": 24 },
+        "data": { "type": "string", "minLength": 10, "maxLength": 32 },
+        "tipo": { "type": "string", "enum": ["preventiva", "corretiva", "pneu", "eletrica", "revisao", "funilaria"] },
+        "descricao": { "type": "string", "minLength": 2, "maxLength": 300 },
+        "pecas": { "type": "string", "maxLength": 400 },
+        "fornecedorOficina": { "type": "string", "maxLength": 140 },
+        "kmNoServico": { "type": "number" },
+        "valor": { "type": "number" },
+        "status": { "type": "string", "enum": ["agendada", "em_andamento", "concluida"] },
+        "proximaRevisaoKm": { "type": "number" },
+        "proximaRevisaoData": { "type": "string", "maxLength": 32 },
+        "origem": { "type": "string", "enum": ["web", "planilha", "api_openbot", "android"] },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["busId", "data", "tipo", "descricao", "kmNoServico", "valor", "status", "origem", "createdBy", "createdAt", "updatedAt"]
+    },
+    "FinancialEntry": {
+      "title": "FinancialEntry",
+      "description": "Lançamento financeiro de entradas (passagens e contratos) ou despesas extras.",
+      "type": "object",
+      "properties": {
+        "tipo": { "type": "string", "enum": ["entrada_passagem", "entrada_contrato", "despesa_extra"] },
+        "categoria": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "descricao": { "type": "string", "minLength": 2, "maxLength": 240 },
+        "busId": { "type": "string", "maxLength": 128 },
+        "linhaId": { "type": "string", "maxLength": 128 },
+        "data": { "type": "string", "minLength": 10, "maxLength": 32 },
+        "valor": { "type": "number" },
+        "origemReferencia": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["confirmado", "pendente"] },
+        "origem": { "type": "string", "enum": ["web", "planilha", "api_openbot", "android"] },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tipo", "categoria", "descricao", "data", "valor", "status", "origem", "createdBy", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Mensagem interna trocada entre colaboradores cadastrados e agentes de IA (OpenBot).",
+      "type": "object",
+      "properties": {
+        "conversationId": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "senderId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "senderType": { "type": "string", "enum": ["user", "agent"] },
+        "senderRole": { "type": "string", "maxLength": 40 },
+        "recipientId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "recipientName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "recipientType": { "type": "string", "enum": ["user", "agent", "channel"] },
+        "body": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "createdAtIso": { "type": "string", "maxLength": 40 },
+        "origem": { "type": "string", "enum": ["web", "api_openbot", "android"] },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["conversationId", "senderId", "senderName", "senderType", "recipientId", "recipientName", "recipientType", "body", "createdAtIso", "origem", "createdBy", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Perfis de acesso RBAC (admin_ti, gestor, gestor_frota, mecanico)."
+    },
+    "/lines/{lineId}": {
+      "schema": { "$ref": "#/entities/BusLine" },
+      "description": "Linhas de ônibus cadastradas."
+    },
+    "/buses/{busId}": {
+      "schema": { "$ref": "#/entities/Bus" },
+      "description": "Veículos da frota de ônibus."
+    },
+    "/fuel_logs/{logId}": {
+      "schema": { "$ref": "#/entities/FuelLog" },
+      "description": "Registros de abastecimento de combustível."
+    },
+    "/mileage_logs/{logId}": {
+      "schema": { "$ref": "#/entities/MileageLog" },
+      "description": "Registros de quilometragem e leituras de odômetro."
+    },
+    "/maintenances/{maintenanceId}": {
+      "schema": { "$ref": "#/entities/Maintenance" },
+      "description": "Ordens e histórico de manutenção."
+    },
+    "/financial_entries/{entryId}": {
+      "schema": { "$ref": "#/entities/FinancialEntry" },
+      "description": "Entradas de passagens/contratos e despesas extras."
+    },
+    "/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Mensagens internas entre usuários cadastrados e agentes de IA."
+    }
+  }
+}
