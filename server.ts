@@ -49,6 +49,16 @@ const LOCAL_TOKEN_PREFIX = 'amambai_loc_v1.';
 const LOCAL_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 
 const BOOTSTRAPPED_ADMIN_EMAIL = 'rodrigolonewolf@gmail.com';
+// Altere para false (aqui e em src/firebase.ts) para reativar a autenticação obrigatória.
+const AUTH_BYPASS_ENABLED = true;
+const OPEN_ACCESS_ADMIN_USER: AuthedSessionUser = {
+  uid: 'open_admin_ti',
+  email: BOOTSTRAPPED_ADMIN_EMAIL,
+  nome: 'Rodrigo ( informática )',
+  username: 'admin',
+  role: 'admin_ti',
+  authType: 'local',
+};
 const PORT = Number(process.env.PORT || 3000);
 const isProduction = process.env.NODE_ENV === 'production';
 
@@ -348,16 +358,22 @@ async function resolveSessionUser(req: Request): Promise<{
 }> {
   const authHeader = req.header('authorization');
   if (!authHeader || !authHeader.toLowerCase().startsWith('bearer ')) {
+    if (AUTH_BYPASS_ENABLED) return { user: OPEN_ACCESS_ADMIN_USER };
     return { errorStatus: 401, errorMessage: 'Token de autenticação ausente.' };
   }
   const token = authHeader.slice(7).trim();
+  if (AUTH_BYPASS_ENABLED && token === 'open-access') {
+    return { user: OPEN_ACCESS_ADMIN_USER };
+  }
   if (!token || token.startsWith('amb_live_')) {
+    if (AUTH_BYPASS_ENABLED) return { user: OPEN_ACCESS_ADMIN_USER };
     return { errorStatus: 401, errorMessage: 'Token de sessão inválido.' };
   }
 
   if (token.startsWith(LOCAL_TOKEN_PREFIX)) {
     const localUser = verifyLocalSessionToken(token);
     if (!localUser) {
+      if (AUTH_BYPASS_ENABLED) return { user: OPEN_ACCESS_ADMIN_USER };
       return { errorStatus: 401, errorMessage: 'Sessão local inválida, desativada ou expirada.' };
     }
     return {
@@ -387,6 +403,7 @@ async function resolveSessionUser(req: Request): Promise<{
       },
     };
   } catch {
+    if (AUTH_BYPASS_ENABLED) return { user: OPEN_ACCESS_ADMIN_USER };
     return { errorStatus: 401, errorMessage: 'Sessão inválida ou expirada.' };
   }
 }
@@ -1481,6 +1498,21 @@ app.get('/api/auth/me', requireAnyFirebaseUser, (req: AuthedApiRequest, res) => 
   }
   const store = loadStore();
   if (req.adminUser.authType === 'local') {
+    if (AUTH_BYPASS_ENABLED && req.adminUser.uid === OPEN_ACCESS_ADMIN_USER.uid) {
+      res.json({
+        authType: 'local',
+        user: {
+          uid: OPEN_ACCESS_ADMIN_USER.uid,
+          nome: OPEN_ACCESS_ADMIN_USER.nome || 'Rodrigo ( informática )',
+          username: OPEN_ACCESS_ADMIN_USER.username || 'admin',
+          role: 'admin_ti',
+          ativo: true,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        },
+      });
+      return;
+    }
     const localUser = store.localUsers.find((u) => u.uid === req.adminUser!.uid);
     if (!localUser || !localUser.ativo) {
       res.status(401).json({ error: 'Usuário inativo ou removido.' });

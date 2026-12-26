@@ -12,6 +12,8 @@ import {
 import firebaseConfig from '../firebase-applet-config.json';
 
 export const BOOTSTRAPPED_ADMIN_EMAIL = 'rodrigolonewolf@gmail.com';
+// Altere para false (aqui e em server.ts) para reativar a tela de login.
+export const AUTH_BYPASS_ENABLED = true;
 
 export function isOwnerTiUser(email?: string | null): boolean {
   return (email || '').trim().toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase();

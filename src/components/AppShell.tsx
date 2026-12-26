@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
-import { isOwnerTiUser } from '../firebase';
+import { AUTH_BYPASS_ENABLED, isOwnerTiUser } from '../firebase';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { ROLE_LABELS, type NavSection, type UserRole } from '../types';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -257,15 +257,17 @@ export const AppShell: React.FC<AppShellProps> = ({
               {role ? ROLE_LABELS[role] : '—'}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => void logout()}
-            className="p-2 rounded-lg text-slate-400 hover:text-cyan-200 hover:bg-slate-800/70 shrink-0 min-w-[36px] min-h-[36px] flex items-center justify-center cursor-pointer"
-            title="Sair do sistema"
-            aria-label="Sair do sistema"
-          >
-            <LogOut className="w-4 h-4" />
-          </button>
+          {!AUTH_BYPASS_ENABLED && (
+            <button
+              type="button"
+              onClick={() => void logout()}
+              className="p-2 rounded-lg text-slate-400 hover:text-cyan-200 hover:bg-slate-800/70 shrink-0 min-w-[36px] min-h-[36px] flex items-center justify-center cursor-pointer"
+              title="Sair do sistema"
+              aria-label="Sair do sistema"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          )}
         </div>
       </div>
     </div>

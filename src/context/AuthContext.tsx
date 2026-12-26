@@ -13,6 +13,7 @@ import {
 import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import {
   auth,
+  AUTH_BYPASS_ENABLED,
   BOOTSTRAPPED_ADMIN_EMAIL,
   db,
   getSecondaryAuth,
@@ -20,6 +21,16 @@ import {
   handleFirestoreError,
   OperationType,
 } from '../firebase';
+
+const OPEN_ACCESS_PROFILE: UserProfile = {
+  uid: 'open_admin_ti',
+  nome: 'Rodrigo ( informática )',
+  email: BOOTSTRAPPED_ADMIN_EMAIL,
+  username: 'admin',
+  authType: 'local',
+  role: 'admin_ti',
+  ativo: true,
+};
 import type { LocalUserPublic, UserProfile, UserRole } from '../types';
 
 export type AuthMode = 'firebase' | 'local' | null;
@@ -69,13 +80,15 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
-  const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [authMode, setAuthMode] = useState<AuthMode>(null);
-  const [authReady, setAuthReady] = useState(false);
+  const [profile, setProfile] = useState<UserProfile | null>(
+    AUTH_BYPASS_ENABLED ? OPEN_ACCESS_PROFILE : null
+  );
+  const [authMode, setAuthMode] = useState<AuthMode>(AUTH_BYPASS_ENABLED ? 'local' : null);
+  const [authReady, setAuthReady] = useState(AUTH_BYPASS_ENABLED);
   const [accessDeniedMessage, setAccessDeniedMessage] = useState<string | null>(null);
 
   // Kept strictly in memory (never localStorage or sessionStorage)
-  const localTokenRef = useRef<string | null>(null);
+  const localTokenRef = useRef<string | null>(AUTH_BYPASS_ENABLED ? 'open-access' : null);
 
   const resolveProfile = useCallback(async (firebaseUser: User) => {
     setAccessDeniedMessage(null);
@@ -158,6 +171,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   useEffect(() => {
+    if (AUTH_BYPASS_ENABLED) {
+      setAuthMode('local');
+      setProfile(OPEN_ACCESS_PROFILE);
+      setAccessDeniedMessage(null);
+      setAuthReady(true);
+      return;
+    }
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       setUser(firebaseUser);
       if (!firebaseUser) {
@@ -185,6 +205,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [resolveProfile]);
 
   const getIdToken = useCallback(async () => {
+    if (AUTH_BYPASS_ENABLED) {
+      return localTokenRef.current || 'open-access';
+    }
     if (localTokenRef.current) {
       return localTokenRef.current;
     }
@@ -389,6 +412,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = async () => {
+    if (AUTH_BYPASS_ENABLED) {
+      return;
+    }
     localTokenRef.current = null;
     setAuthMode(null);
     if (auth.currentUser) {
