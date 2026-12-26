@@ -13,8 +13,8 @@ export const PWAInstallButton: React.FC<{ variant?: 'sidebar' | 'header' }> = ({
 
   const baseClass =
     variant === 'sidebar'
-      ? 'w-full flex items-center justify-center gap-2 px-3 py-2.5 min-h-[42px] rounded-lg border border-slate-700 bg-slate-800/80 text-slate-100 text-xs font-medium hover:bg-slate-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer'
-      : 'inline-flex items-center gap-2 px-3 py-2 min-h-[40px] rounded-lg border border-slate-200 bg-white text-slate-700 text-xs font-medium hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer';
+      ? 'w-full flex items-center justify-center gap-2 px-3 py-2.5 min-h-[42px] rounded-lg border border-slate-700/60 bg-[#141A23] text-cyan-200 text-xs font-medium hover:bg-slate-800/80 transition-colors whitespace-nowrap shrink-0 cursor-pointer'
+      : 'inline-flex items-center gap-2 px-3 py-2 min-h-[40px] rounded-lg border border-slate-700/60 bg-[#141A23] text-cyan-200 text-xs font-medium hover:bg-slate-800/80 transition-colors whitespace-nowrap shrink-0 cursor-pointer';
 
   if (isInstallable) {
     return (
@@ -40,16 +40,16 @@ export const PWAInstallButton: React.FC<{ variant?: 'sidebar' | 'header' }> = ({
             <button
               type="button"
               onClick={() => setShowGuide(false)}
-              className="w-full sm:w-auto px-4 py-2.5 min-h-[44px] rounded-lg bg-[#1D4ED8] text-white text-sm font-medium hover:bg-[#1E40AF] cursor-pointer"
+              className="w-full sm:w-auto px-4 py-2.5 min-h-[44px] rounded border border-cyan-400/70 bg-cyan-500 text-slate-950 text-sm font-semibold hover:bg-cyan-400 cursor-pointer"
             >
               Entendi
             </button>
           }
         >
-          <ol className="space-y-3 text-sm text-slate-700 list-decimal list-inside">
-            <li>Toque no ícone <strong>Compartilhar</strong> na barra do Safari.</li>
-            <li>Role a lista e escolha <strong>Adicionar à Tela de Início</strong>.</li>
-            <li>Confirme tocando em <strong>Adicionar</strong> no canto superior direito.</li>
+          <ol className="space-y-3 text-sm text-slate-300 list-decimal list-inside">
+            <li>Toque no ícone <strong className="text-white">Compartilhar</strong> na barra do Safari.</li>
+            <li>Role a lista e escolha <strong className="text-white">Adicionar à Tela de Início</strong>.</li>
+            <li>Confirme tocando em <strong className="text-white">Adicionar</strong> no canto superior direito.</li>
           </ol>
         </Modal>
       </>

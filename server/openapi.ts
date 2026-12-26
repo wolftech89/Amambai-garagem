@@ -242,6 +242,25 @@ export function buildOpenApiSpec(baseUrl: string) {
           responses: { '200': { description: 'Manifesto do agente OpenBot' } },
         },
       },
+      '/api/v1/openbot/setup': {
+        get: {
+          summary: 'Guia de configuração OpenBot (status booleano de variáveis, URLs de webhook e lista /deploy — sem expor segredos)',
+          responses: { '200': { description: 'Checklist de setup e URLs de integração' } },
+        },
+      },
+      '/api/v1/openbot/deploy': {
+        get: {
+          summary: 'Listar arquivos de implantação disponíveis em /deploy (escopo: crm:read)',
+          responses: { '200': { description: 'Lista de templates de deploy' } },
+        },
+      },
+      '/api/v1/openbot/deploy/{id}': {
+        get: {
+          summary: 'Ler conteúdo de template de implantação em /deploy (escopo: crm:read)',
+          parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+          responses: { '200': { description: 'Conteúdo do arquivo template' }, '404': { description: 'Não encontrado' } },
+        },
+      },
       '/api/v1/crm/context': {
         get: {
           summary: 'Contexto consolidado do CRM para agentes OpenBot (escopo: crm:read)',

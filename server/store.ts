@@ -9,8 +9,15 @@ import type {
   ChatMessage,
   FinancialEntry,
   FuelLog,
+  HrEmployee,
+  HrExam,
+  HrMedicalLeave,
+  ImprovementTicket,
+  LocalUserPublic,
   Maintenance,
   MileageLog,
+  UserProfile,
+  UserRole,
 } from '../src/types.ts';
 
 export interface StoredApiKey {
@@ -33,10 +40,35 @@ export interface DirectoryUser {
   role: string;
 }
 
+export interface StoredLocalUser {
+  uid: string;
+  nome: string;
+  username: string;
+  role: UserRole;
+  ativo: boolean;
+  passwordHash: string;
+  passwordSalt: string;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface PendingApiMutation {
   mutationId: string;
-  collection: 'buses' | 'fuel_logs' | 'mileage_logs' | 'maintenances' | 'messages';
-  action: 'create' | 'update';
+  collection:
+    | 'buses'
+    | 'lines'
+    | 'fuel_logs'
+    | 'mileage_logs'
+    | 'maintenances'
+    | 'financial_entries'
+    | 'messages'
+    | 'improvement_tickets'
+    | 'hr_employees'
+    | 'hr_exams'
+    | 'hr_medical_leaves'
+    | 'users';
+  action: 'create' | 'update' | 'delete';
   docId: string;
   payload: Record<string, unknown>;
   busKmUpdate?: { busId: string; kmAtual: number };
@@ -49,6 +81,8 @@ export interface ApiStoreData {
   lastSyncedAt: string | null;
   adminUids: string[];
   directoryUsers: DirectoryUser[];
+  localUsers: StoredLocalUser[];
+  syncedUsers: UserProfile[];
   apiKeys: StoredApiKey[];
   auditLogs: ApiAuditLog[];
   buses: Bus[];
@@ -58,6 +92,10 @@ export interface ApiStoreData {
   maintenances: Maintenance[];
   financialEntries: FinancialEntry[];
   messages: ChatMessage[];
+  improvementTickets: ImprovementTicket[];
+  hrEmployees: HrEmployee[];
+  hrExams: HrExam[];
+  hrMedicalLeaves: HrMedicalLeave[];
   pendingMutations: PendingApiMutation[];
 }
 
@@ -72,10 +110,12 @@ function ensureSafeDataDir() {
 
 function emptyStore(): ApiStoreData {
   return {
-    version: 1,
+    version: 2,
     lastSyncedAt: null,
     adminUids: [],
     directoryUsers: [],
+    localUsers: [],
+    syncedUsers: [],
     apiKeys: [],
     auditLogs: [],
     buses: [],
@@ -85,6 +125,10 @@ function emptyStore(): ApiStoreData {
     maintenances: [],
     financialEntries: [],
     messages: [],
+    improvementTickets: [],
+    hrEmployees: [],
+    hrExams: [],
+    hrMedicalLeaves: [],
     pendingMutations: [],
   };
 }
@@ -114,7 +158,13 @@ export function loadStore(): ApiStoreData {
       maintenances: Array.isArray(parsed.maintenances) ? parsed.maintenances : [],
       financialEntries: Array.isArray(parsed.financialEntries) ? parsed.financialEntries : [],
       messages: Array.isArray(parsed.messages) ? parsed.messages : [],
+      improvementTickets: Array.isArray(parsed.improvementTickets) ? parsed.improvementTickets : [],
+      hrEmployees: Array.isArray(parsed.hrEmployees) ? parsed.hrEmployees : [],
+      hrExams: Array.isArray(parsed.hrExams) ? parsed.hrExams : [],
+      hrMedicalLeaves: Array.isArray(parsed.hrMedicalLeaves) ? parsed.hrMedicalLeaves : [],
       directoryUsers: Array.isArray(parsed.directoryUsers) ? parsed.directoryUsers : [],
+      localUsers: Array.isArray(parsed.localUsers) ? parsed.localUsers : [],
+      syncedUsers: Array.isArray(parsed.syncedUsers) ? parsed.syncedUsers : [],
       pendingMutations: Array.isArray(parsed.pendingMutations) ? parsed.pendingMutations : [],
       adminUids: Array.isArray(parsed.adminUids) ? parsed.adminUids : [],
     };
@@ -135,6 +185,45 @@ export function saveStore(data: ApiStoreData): void {
   const tmpPath = `${resolved}.${crypto.randomBytes(6).toString('hex')}.tmp`;
   fs.writeFileSync(tmpPath, JSON.stringify(data, null, 2), { encoding: 'utf8', mode: 0o600 });
   fs.renameSync(tmpPath, resolved);
+}
+
+export function normalizeUsername(raw: string): string {
+  return raw
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, '.')
+    .replace(/[^a-z0-9._-]/g, '');
+}
+
+export function hashLocalPassword(password: string): { salt: string; hash: string } {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync(password, salt, 64).toString('hex');
+  return { salt, hash };
+}
+
+export function verifyLocalPassword(password: string, salt: string, expectedHash: string): boolean {
+  if (!password || !salt || !expectedHash) return false;
+  try {
+    const expected = Buffer.from(expectedHash, 'hex');
+    const derived = crypto.scryptSync(password, salt, 64);
+    return expected.length === derived.length && crypto.timingSafeEqual(expected, derived);
+  } catch {
+    return false;
+  }
+}
+
+export function sanitizeLocalUser(user: StoredLocalUser): LocalUserPublic {
+  return {
+    uid: user.uid,
+    nome: user.nome,
+    username: user.username,
+    role: user.role,
+    ativo: user.ativo,
+    createdAt: user.createdAt,
+    updatedAt: user.updatedAt,
+  };
 }
 
 export function generateApiKeySecret(): {

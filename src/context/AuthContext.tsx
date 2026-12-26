@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
@@ -20,16 +20,20 @@ import {
   handleFirestoreError,
   OperationType,
 } from '../firebase';
-import type { UserProfile, UserRole } from '../types';
+import type { LocalUserPublic, UserProfile, UserRole } from '../types';
+
+export type AuthMode = 'firebase' | 'local' | null;
 
 interface AuthContextValue {
   user: User | null;
   profile: UserProfile | null;
+  authMode: AuthMode;
   authReady: boolean;
   emailVerified: boolean;
   role: UserRole | null;
   accessDeniedMessage: string | null;
   loginWithEmail: (email: string, password: string) => Promise<void>;
+  loginWithUsername: (username: string, password: string) => Promise<void>;
   loginWithGoogle: () => Promise<void>;
   registerCollaborator: (input: {
     nome: string;
@@ -37,6 +41,23 @@ interface AuthContextValue {
     password: string;
     role: UserRole;
   }) => Promise<UserProfile>;
+  createLocalCollaborator: (input: {
+    nome: string;
+    username: string;
+    password: string;
+    role: UserRole;
+  }) => Promise<LocalUserPublic>;
+  updateLocalCollaborator: (
+    uid: string,
+    patch: {
+      nome?: string;
+      username?: string;
+      password?: string;
+      role?: UserRole;
+      ativo?: boolean;
+    }
+  ) => Promise<LocalUserPublic>;
+  deleteLocalCollaborator: (uid: string) => Promise<void>;
   resendVerificationEmail: () => Promise<void>;
   requestPasswordReset: (email: string) => Promise<void>;
   refreshUserSession: () => Promise<void>;
@@ -49,8 +70,12 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [authMode, setAuthMode] = useState<AuthMode>(null);
   const [authReady, setAuthReady] = useState(false);
   const [accessDeniedMessage, setAccessDeniedMessage] = useState<string | null>(null);
+
+  // Kept strictly in memory (never localStorage or sessionStorage)
+  const localTokenRef = useRef<string | null>(null);
 
   const resolveProfile = useCallback(async (firebaseUser: User) => {
     setAccessDeniedMessage(null);
@@ -71,11 +96,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           return;
         }
         if (isBootstrap && data.nome !== 'Rodrigo ( informática )') {
-          const updated: UserProfile = { ...data, nome: 'Rodrigo ( informática )', role: 'admin_ti', ativo: true };
+          const updated: UserProfile = {
+            ...data,
+            nome: 'Rodrigo ( informática )',
+            role: 'admin_ti',
+            ativo: true,
+            authType: 'firebase',
+          };
           try {
             await setDoc(
               userRef,
-              { nome: 'Rodrigo ( informática )', updatedAt: serverTimestamp() },
+              { nome: 'Rodrigo ( informática )', authType: 'firebase', updatedAt: serverTimestamp() },
               { merge: true }
             );
           } catch {
@@ -93,6 +124,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           uid: firebaseUser.uid,
           nome: 'Rodrigo ( informática )',
           email: firebaseUser.email || BOOTSTRAPPED_ADMIN_EMAIL,
+          authType: 'firebase',
           role: 'admin_ti',
           ativo: true,
         };
@@ -107,7 +139,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       setProfile(null);
       setAccessDeniedMessage(
-        'Esta conta ainda não está autorizada na Garagem Amambai. Solicite ao Administrador de T.I o cadastro do seu e-mail.'
+        'Esta conta ainda não está autorizada na Garagem Amambai. Solicite ao Administrador de T.I o cadastro do seu acesso.'
       );
     } catch (err) {
       if (isBootstrap) {
@@ -115,6 +147,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           uid: firebaseUser.uid,
           nome: 'Rodrigo ( informática )',
           email: firebaseUser.email || BOOTSTRAPPED_ADMIN_EMAIL,
+          authType: 'firebase',
           role: 'admin_ti',
           ativo: true,
         });
@@ -128,11 +161,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       setUser(firebaseUser);
       if (!firebaseUser) {
+        if (localTokenRef.current) {
+          setAuthReady(true);
+          return;
+        }
+        setAuthMode(null);
         setProfile(null);
         setAccessDeniedMessage(null);
         setAuthReady(true);
         return;
       }
+      localTokenRef.current = null;
+      setAuthMode('firebase');
       try {
         await resolveProfile(firebaseUser);
       } catch {
@@ -144,13 +184,51 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return unsubscribe;
   }, [resolveProfile]);
 
+  const getIdToken = useCallback(async () => {
+    if (localTokenRef.current) {
+      return localTokenRef.current;
+    }
+    if (!auth.currentUser) return null;
+    return auth.currentUser.getIdToken();
+  }, []);
+
   const loginWithEmail = async (email: string, password: string) => {
     setAccessDeniedMessage(null);
+    localTokenRef.current = null;
     await signInWithEmailAndPassword(auth, email.trim(), password);
+  };
+
+  const loginWithUsername = async (username: string, password: string) => {
+    setAccessDeniedMessage(null);
+    if (auth.currentUser) {
+      await firebaseSignOut(auth);
+    }
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: username.trim(), password }),
+    });
+    const json = (await res.json()) as { token?: string; user?: LocalUserPublic; error?: string };
+    if (!res.ok || !json.token || !json.user) {
+      throw new Error(json.error || 'Usuário ou senha incorretos.');
+    }
+    localTokenRef.current = json.token;
+    setUser(null);
+    setAuthMode('local');
+    setProfile({
+      uid: json.user.uid,
+      nome: json.user.nome,
+      username: json.user.username,
+      authType: 'local',
+      role: json.user.role,
+      ativo: json.user.ativo,
+    });
+    setAuthReady(true);
   };
 
   const loginWithGoogle = async () => {
     setAccessDeniedMessage(null);
+    localTokenRef.current = null;
     await signInWithPopup(auth, googleProvider);
   };
 
@@ -178,6 +256,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       uid: newUid,
       nome: input.nome.trim(),
       email: input.email.trim().toLowerCase(),
+      authType: 'firebase',
       role: input.role,
       ativo: true,
     };
@@ -194,6 +273,79 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return newProfile;
   };
 
+  const createLocalCollaborator = async (input: {
+    nome: string;
+    username: string;
+    password: string;
+    role: UserRole;
+  }): Promise<LocalUserPublic> => {
+    const token = await getIdToken();
+    if (!token) throw new Error('Sessão de administrador não encontrada.');
+    const res = await fetch('/api/admin/local-users', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(input),
+    });
+    const json = (await res.json()) as { data?: LocalUserPublic; error?: string };
+    if (!res.ok || !json.data) {
+      throw new Error(json.error || 'Erro ao criar usuário local.');
+    }
+    return json.data;
+  };
+
+  const updateLocalCollaborator = async (
+    uid: string,
+    patch: {
+      nome?: string;
+      username?: string;
+      password?: string;
+      role?: UserRole;
+      ativo?: boolean;
+    }
+  ): Promise<LocalUserPublic> => {
+    const token = await getIdToken();
+    if (!token) throw new Error('Sessão de administrador não encontrada.');
+    const res = await fetch(`/api/admin/local-users/${encodeURIComponent(uid)}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(patch),
+    });
+    const json = (await res.json()) as { data?: LocalUserPublic; error?: string };
+    if (!res.ok || !json.data) {
+      throw new Error(json.error || 'Erro ao atualizar usuário local.');
+    }
+    if (localTokenRef.current && profile?.uid === uid) {
+      setProfile({
+        uid: json.data.uid,
+        nome: json.data.nome,
+        username: json.data.username,
+        authType: 'local',
+        role: json.data.role,
+        ativo: json.data.ativo,
+      });
+    }
+    return json.data;
+  };
+
+  const deleteLocalCollaborator = async (uid: string): Promise<void> => {
+    const token = await getIdToken();
+    if (!token) throw new Error('Sessão de administrador não encontrada.');
+    const res = await fetch(`/api/admin/local-users/${encodeURIComponent(uid)}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const json = (await res.json()) as { error?: string };
+    if (!res.ok) {
+      throw new Error(json.error || 'Erro ao excluir usuário local.');
+    }
+  };
+
   const resendVerificationEmail = async () => {
     if (auth.currentUser) {
       await sendEmailVerification(auth.currentUser);
@@ -205,6 +357,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const refreshUserSession = async () => {
+    if (localTokenRef.current) {
+      const res = await fetch('/api/auth/me', {
+        headers: { Authorization: `Bearer ${localTokenRef.current}` },
+      });
+      if (!res.ok) {
+        localTokenRef.current = null;
+        setAuthMode(null);
+        setProfile(null);
+        return;
+      }
+      const json = (await res.json()) as { user?: LocalUserPublic };
+      if (json.user) {
+        setProfile({
+          uid: json.user.uid,
+          nome: json.user.nome,
+          username: json.user.username,
+          authType: 'local',
+          role: json.user.role,
+          ativo: json.user.ativo,
+        });
+      }
+      return;
+    }
+
     if (auth.currentUser) {
       await auth.currentUser.reload();
       setUser(auth.currentUser);
@@ -213,14 +389,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = async () => {
-    await firebaseSignOut(auth);
+    localTokenRef.current = null;
+    setAuthMode(null);
+    if (auth.currentUser) {
+      await firebaseSignOut(auth);
+    }
+    setUser(null);
     setProfile(null);
     setAccessDeniedMessage(null);
-  };
-
-  const getIdToken = async () => {
-    if (!auth.currentUser) return null;
-    return auth.currentUser.getIdToken();
   };
 
   return (
@@ -228,13 +404,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       value={{
         user,
         profile,
+        authMode,
         authReady,
-        emailVerified: Boolean(user?.emailVerified),
+        emailVerified: authMode === 'local' ? true : Boolean(user?.emailVerified),
         role: profile?.role ?? null,
         accessDeniedMessage,
         loginWithEmail,
+        loginWithUsername,
         loginWithGoogle,
         registerCollaborator,
+        createLocalCollaborator,
+        updateLocalCollaborator,
+        deleteLocalCollaborator,
         resendVerificationEmail,
         requestPasswordReset,
         refreshUserSession,

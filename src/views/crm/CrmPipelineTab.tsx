@@ -123,8 +123,8 @@ export const CrmPipelineTab: React.FC<CrmPipelineTabProps> = ({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-base font-semibold text-slate-900">Funil de processos</h3>
-          <p className="text-xs text-slate-500">
+          <h3 className="text-base font-semibold text-white">Funil de processos</h3>
+          <p className="text-xs text-slate-400">
             Alerta automático para cards parados há {data.settings.diasRotting}+ dias e próxima ação obrigatória em cada etapa.
           </p>
         </div>
@@ -135,7 +135,7 @@ export const CrmPipelineTab: React.FC<CrmPipelineTabProps> = ({
             setShowCreate(true);
           }}
           disabled={data.contacts.length === 0}
-          className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] rounded-lg bg-[#1D4ED8] text-white text-xs font-medium hover:bg-[#1E40AF] disabled:opacity-50 cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] rounded-lg bg-cyan-500 text-slate-950 font-semibold border border-cyan-400/70 text-xs font-medium hover:bg-cyan-400 disabled:opacity-50 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           Novo processo
@@ -143,7 +143,7 @@ export const CrmPipelineTab: React.FC<CrmPipelineTabProps> = ({
       </div>
 
       {data.contacts.length === 0 && (
-        <div className="bg-white border border-slate-200 rounded-xl p-6 text-center text-sm text-slate-600">
+        <div className="hud-panel p-6 text-center text-sm text-slate-400">
           Cadastre primeiro um contato na aba <strong>Inbox 360</strong> para abrir processos no funil.
         </div>
       )}
@@ -153,12 +153,12 @@ export const CrmPipelineTab: React.FC<CrmPipelineTabProps> = ({
           const cards = data.processes.filter((p) => p.etapa === stage);
           const stageSum = cards.reduce((acc, p) => acc + p.valor, 0);
           return (
-            <div key={stage} className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5 min-h-[260px]">
-              <div className="pb-2 border-b border-slate-200">
-                <p className="text-xs font-semibold text-slate-900">
+            <div key={stage} className="bg-[#10151D] border border-cyan-500/20 rounded-xl p-3 space-y-2.5 min-h-[260px]">
+              <div className="pb-2 border-b border-cyan-500/20">
+                <p className="text-xs font-semibold text-slate-100">
                   {CRM_STAGE_LABELS[stage]} ({cards.length})
                 </p>
-                <p className="text-[11px] font-mono tabular-nums text-slate-500">
+                <p className="text-[11px] font-mono tabular-nums text-slate-400">
                   {formatCurrency(stageSum)}
                 </p>
               </div>
@@ -173,29 +173,29 @@ export const CrmPipelineTab: React.FC<CrmPipelineTabProps> = ({
                       key={p.id}
                       type="button"
                       onClick={() => openEdit(p)}
-                      className={`w-full text-left bg-white border rounded-lg p-3 space-y-1 hover:border-[#1D4ED8]/50 transition-colors cursor-pointer ${
-                        rotting ? 'border-red-300' : 'border-slate-200'
+                      className={`w-full text-left bg-[#141A23] border rounded-lg p-3 space-y-1 hover:border-cyan-400/60 transition-colors cursor-pointer ${
+                        rotting ? 'border-rose-500/45' : 'border-cyan-500/20'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-mono font-semibold text-slate-600">
+                        <span className="text-[11px] font-mono font-semibold text-slate-400">
                           {p.codigo}
                         </span>
                         {rotting && (
-                          <span className="inline-flex items-center gap-0.5 text-[10px] font-medium text-red-700">
+                          <span className="inline-flex items-center gap-0.5 text-[10px] font-medium text-rose-400">
                             <AlertTriangle className="w-3 h-3" />
                             {parado}d parado
                           </span>
                         )}
                       </div>
-                      <p className="text-xs font-semibold text-slate-900 line-clamp-2">{p.titulo}</p>
-                      <p className="text-[11px] text-slate-500 truncate">
+                      <p className="text-xs font-semibold text-slate-100 line-clamp-2">{p.titulo}</p>
+                      <p className="text-[11px] text-slate-400 truncate">
                         {contactMap.get(p.contatoId)?.nome || 'Contato'}
                       </p>
-                      <p className="text-[11px] font-mono tabular-nums text-slate-900">
+                      <p className="text-[11px] font-mono tabular-nums text-slate-100">
                         {formatCurrency(p.valor)}
                       </p>
-                      <p className="pt-1 border-t border-slate-100 text-[10px] text-slate-500 truncate">
+                      <p className="pt-1 border-t border-slate-800/80 text-[10px] text-slate-400 truncate">
                         Próx.: {p.proximaAcao} ({formatDateBR(p.proximaAcaoEm)})
                       </p>
                     </button>
@@ -208,17 +208,17 @@ export const CrmPipelineTab: React.FC<CrmPipelineTabProps> = ({
       </div>
 
       {showCreate && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
           <form
             onSubmit={(e) => void handleCreate(e)}
-            className="bg-white rounded-xl border border-slate-200 w-full max-w-md p-5 space-y-3"
+            className="bg-[#141A23] rounded-xl border border-cyan-500/20 w-full max-w-md p-5 space-y-3"
           >
-            <h3 className="text-base font-semibold text-slate-900">Novo processo</h3>
+            <h3 className="text-base font-semibold text-white">Novo processo</h3>
             <select
               required
               value={formContatoId}
               onChange={(e) => setFormContatoId(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-cyan-500/25 text-sm"
             >
               <option value="">Selecione o contato...</option>
               {data.contacts.map((c) => (
@@ -233,7 +233,7 @@ export const CrmPipelineTab: React.FC<CrmPipelineTabProps> = ({
                 value={formCodigo}
                 onChange={(e) => setFormCodigo(e.target.value.toUpperCase())}
                 placeholder="Código (ex.: PROC-101)"
-                className="px-3 py-2 rounded-lg border border-slate-300 text-sm font-mono"
+                className="px-3 py-2 rounded-lg border border-cyan-500/25 text-sm font-mono"
               />
               <input
                 type="number"
@@ -241,7 +241,7 @@ export const CrmPipelineTab: React.FC<CrmPipelineTabProps> = ({
                 value={formValor}
                 onChange={(e) => setFormValor(e.target.value)}
                 placeholder="Valor (R$)"
-                className="px-3 py-2 rounded-lg border border-slate-300 text-sm font-mono"
+                className="px-3 py-2 rounded-lg border border-cyan-500/25 text-sm font-mono"
               />
             </div>
             <input
@@ -249,13 +249,13 @@ export const CrmPipelineTab: React.FC<CrmPipelineTabProps> = ({
               value={formTitulo}
               onChange={(e) => setFormTitulo(e.target.value)}
               placeholder="Título / serviço"
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-cyan-500/25 text-sm"
             />
             <div className="grid grid-cols-2 gap-2">
               <select
                 value={formEtapa}
                 onChange={(e) => setFormEtapa(e.target.value as CrmProcessStage)}
-                className="px-3 py-2 rounded-lg border border-slate-300 text-sm"
+                className="px-3 py-2 rounded-lg border border-cyan-500/25 text-sm"
               >
                 {CRM_ACTIVE_STAGES.map((st) => (
                   <option key={st} value={st}>
@@ -268,7 +268,7 @@ export const CrmPipelineTab: React.FC<CrmPipelineTabProps> = ({
                 value={formResp}
                 onChange={(e) => setFormResp(e.target.value)}
                 placeholder="Responsável"
-                className="px-3 py-2 rounded-lg border border-slate-300 text-sm"
+                className="px-3 py-2 rounded-lg border border-cyan-500/25 text-sm"
               />
             </div>
             <input
@@ -276,27 +276,27 @@ export const CrmPipelineTab: React.FC<CrmPipelineTabProps> = ({
               value={formProximaAcao}
               onChange={(e) => setFormProximaAcao(e.target.value)}
               placeholder="Próxima ação obrigatória"
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-cyan-500/25 text-sm"
             />
             <input
               required
               type="date"
               value={formProximaEm}
               onChange={(e) => setFormProximaEm(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-cyan-500/25 text-sm"
             />
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setShowCreate(false)}
-                className="px-3.5 py-2 rounded-lg border border-slate-300 text-sm text-slate-700 cursor-pointer"
+                className="px-3.5 py-2 rounded-lg border border-cyan-500/25 text-sm text-slate-300 cursor-pointer"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={busy}
-                className="px-4 py-2 rounded-lg bg-[#1D4ED8] text-white text-sm font-medium hover:bg-[#1E40AF] cursor-pointer"
+                className="px-4 py-2 rounded-lg bg-cyan-500 text-slate-950 font-semibold border border-cyan-400/70 text-sm font-medium hover:bg-cyan-400 cursor-pointer"
               >
                 Criar processo
               </button>
@@ -306,18 +306,18 @@ export const CrmPipelineTab: React.FC<CrmPipelineTabProps> = ({
       )}
 
       {editing && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
           <form
             onSubmit={(e) => void handleSaveEdit(e)}
-            className="bg-white rounded-xl border border-slate-200 w-full max-w-md p-5 space-y-3"
+            className="bg-[#141A23] rounded-xl border border-cyan-500/20 w-full max-w-md p-5 space-y-3"
           >
-            <h3 className="text-base font-semibold text-slate-900">
+            <h3 className="text-base font-semibold text-white">
               {editing.codigo} — {editing.titulo}
             </h3>
             <select
               value={editEtapa}
               onChange={(e) => setEditEtapa(e.target.value as CrmProcessStage)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-cyan-500/25 text-sm"
             >
               {(Object.keys(CRM_STAGE_LABELS) as CrmProcessStage[]).map((st) => (
                 <option key={st} value={st}>
@@ -330,41 +330,41 @@ export const CrmPipelineTab: React.FC<CrmPipelineTabProps> = ({
               value={editProximaAcao}
               onChange={(e) => setEditProximaAcao(e.target.value)}
               placeholder="Próxima ação obrigatória"
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-cyan-500/25 text-sm"
             />
             <input
               required
               type="date"
               value={editProximaEm}
               onChange={(e) => setEditProximaEm(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-cyan-500/25 text-sm"
             />
             <textarea
               rows={2}
               value={editNotaInterna}
               onChange={(e) => setEditNotaInterna(e.target.value)}
               placeholder="Nota interna da equipe (opcional)"
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-cyan-500/25 text-sm"
             />
             <textarea
               rows={2}
               value={editRascunhoCliente}
               onChange={(e) => setEditRascunhoCliente(e.target.value)}
               placeholder="Rascunho para enviar ao cliente (vai para aprovação no Telegram)"
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-cyan-500/25 text-sm"
             />
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setEditing(null)}
-                className="px-3.5 py-2 rounded-lg border border-slate-300 text-sm text-slate-700 cursor-pointer"
+                className="px-3.5 py-2 rounded-lg border border-cyan-500/25 text-sm text-slate-300 cursor-pointer"
               >
                 Fechar
               </button>
               <button
                 type="submit"
                 disabled={busy}
-                className="px-4 py-2 rounded-lg bg-[#1D4ED8] text-white text-sm font-medium hover:bg-[#1E40AF] cursor-pointer"
+                className="px-4 py-2 rounded-lg bg-cyan-500 text-slate-950 font-semibold border border-cyan-400/70 text-sm font-medium hover:bg-cyan-400 cursor-pointer"
               >
                 Salvar atualização
               </button>

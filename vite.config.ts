@@ -18,8 +18,8 @@ export default defineConfig(() => {
           name: 'Amambai Garagem de Ônibus',
           short_name: 'Amambai',
           description: 'Gestão de frota, manutenções, abastecimentos, linhas, financeiro e API REST OpenBot com modo offline.',
-          theme_color: '#0F172A',
-          background_color: '#F8FAFC',
+          theme_color: '#0D1117',
+          background_color: '#0D1117',
           display: 'standalone',
           start_url: '/',
           scope: '/',
@@ -46,6 +46,7 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
+          maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [/^\/api\//],

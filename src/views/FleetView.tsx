@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Plus, Search, Eye, Pencil, Trash2, Bus as BusIcon } from 'lucide-react';
+import { Plus, Search, Eye, Pencil, Trash2, Bus as BusIcon, Download } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
 import {
@@ -8,7 +8,7 @@ import {
   type Bus,
   type BusStatus,
 } from '../types';
-import { formatCurrency, formatDateBR, formatKm, formatNumber } from '../utils/format';
+import { exportToCsv, formatCurrency, formatDateBR, formatKm, formatNumber, todayISO } from '../utils/format';
 import { Modal } from '../components/Modal';
 import { useToast } from '../components/Toast';
 
@@ -44,11 +44,12 @@ export const FleetView: React.FC<{
   openCreateSignal: number;
 }> = ({ openCreateSignal }) => {
   const { role } = useAuth();
-  const { buses, lines, fuelLogs, maintenances, saveBus, deleteBus } = useData();
+  const { buses, lines, fuelLogs, maintenances, financialEntries, saveBus, deleteBus } = useData();
   const { showToast } = useToast();
 
   const canCreateEdit = role === 'admin_ti' || role === 'gestor_frota';
   const canDelete = role === 'admin_ti';
+  const canSeeFinance = role === 'admin_ti' || role === 'gestor';
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'todos' | BusStatus>('todos');
@@ -57,6 +58,7 @@ export const FleetView: React.FC<{
   const [form, setForm] = useState<BusFormState>(emptyForm());
   const [saving, setSaving] = useState(false);
   const [detailBus, setDetailBus] = useState<Bus | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   React.useEffect(() => {
     if (openCreateSignal > 0 && canCreateEdit) {
@@ -141,6 +143,7 @@ export const FleetView: React.FC<{
   const handleDelete = async (bus: Bus) => {
     try {
       await deleteBus(bus.id);
+      setConfirmDeleteId(null);
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Erro ao excluir ônibus.', 'error');
     }
@@ -150,19 +153,46 @@ export const FleetView: React.FC<{
     if (!detailBus) return null;
     const fLogs = fuelLogs.filter((f) => f.busId === detailBus.id);
     const mLogs = maintenances.filter((m) => m.busId === detailBus.id);
+    const finLogs = financialEntries.filter((e) => e.busId === detailBus.id);
     const totalFuel = fLogs.reduce((a, f) => a + f.valorTotal, 0);
     const totalMaint = mLogs.reduce((a, m) => a + m.valor, 0);
+    const totalExtras = finLogs.filter((e) => e.tipo === 'despesa_extra').reduce((a, e) => a + e.valor, 0);
+    const totalReceitas = finLogs.filter((e) => e.tipo !== 'despesa_extra').reduce((a, e) => a + e.valor, 0);
+    const saldo = totalReceitas - (totalFuel + totalMaint + totalExtras);
     const consumos = fLogs.map((f) => f.consumoKmL).filter((v): v is number => typeof v === 'number' && v > 0);
     const mediaKmL = consumos.length ? consumos.reduce((a, b) => a + b, 0) / consumos.length : 0;
-    return { fLogs, mLogs, totalFuel, totalMaint, mediaKmL };
-  }, [detailBus, fuelLogs, maintenances]);
+    const line = detailBus.linhaId ? lineMap.get(detailBus.linhaId) : null;
+    return { fLogs, mLogs, totalFuel, totalMaint, totalExtras, totalReceitas, saldo, mediaKmL, line };
+  }, [detailBus, fuelLogs, maintenances, financialEntries, lineMap]);
+
+  const handleExport = () => {
+    exportToCsv(
+      `frota-veiculos-${todayISO()}.csv`,
+      ['Prefixo', 'Placa', 'Marca', 'Modelo', 'Ano', 'Capacidade', 'Linha', 'KM Atual', 'Status', 'Chassi'],
+      filtered.map((bus) => {
+        const line = bus.linhaId ? lineMap.get(bus.linhaId) : null;
+        return [
+          bus.prefixo,
+          bus.placa,
+          bus.marca,
+          bus.modelo,
+          bus.ano,
+          bus.capacidade,
+          line ? `${line.codigo} - ${line.nome}` : 'Sem linha',
+          bus.kmAtual,
+          BUS_STATUS_LABELS[bus.status],
+          bus.chassi ?? '',
+        ];
+      })
+    );
+  };
 
   const statusTone = (status: BusStatus) =>
     status === 'ativo'
-      ? 'text-emerald-700'
+      ? 'text-emerald-400'
       : status === 'manutencao'
-        ? 'text-amber-700'
-        : 'text-slate-500';
+        ? 'text-amber-400'
+        : 'text-slate-400';
 
   return (
     <div className="space-y-4">
@@ -176,11 +206,11 @@ export const FleetView: React.FC<{
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar prefixo, placa ou modelo"
-              className="w-full min-h-[42px] pl-9 pr-3 py-2 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8]"
+              className="w-full min-h-[42px] pl-9 pr-3 py-2 rounded-lg border border-cyan-500/25 bg-[#141A23] text-sm text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-400/25 focus:border-cyan-400"
             />
           </div>
 
-          <div className="inline-flex items-center gap-1 p-1 bg-slate-200/70 rounded-lg overflow-x-auto max-w-full">
+          <div className="inline-flex items-center gap-1 p-1 bg-cyan-500/15 rounded-lg overflow-x-auto max-w-full">
             {(['todos', 'ativo', 'manutencao', 'inativo'] as const).map((st) => (
               <button
                 key={st}
@@ -188,8 +218,8 @@ export const FleetView: React.FC<{
                 onClick={() => setStatusFilter(st)}
                 className={`px-3 py-1.5 min-h-[34px] text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   statusFilter === st
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-[#141A23] text-slate-100 shadow-xs'
+                    : 'text-slate-400 hover:text-cyan-100'
                 }`}
               >
                 {st === 'todos' ? 'Todos' : BUS_STATUS_LABELS[st]}
@@ -197,15 +227,24 @@ export const FleetView: React.FC<{
             ))}
           </div>
         </div>
+
+        <button
+          type="button"
+          onClick={handleExport}
+          className="inline-flex items-center justify-center gap-2 px-3 py-2 min-h-[40px] rounded-lg border border-cyan-500/25 bg-[#141A23] text-xs font-medium text-slate-300 hover:bg-cyan-500/10 whitespace-nowrap shrink-0 cursor-pointer"
+        >
+          <Download className="w-4 h-4" />
+          Exportar CSV
+        </button>
       </div>
 
       {filtered.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-xl p-8 text-center">
+        <div className="hud-panel p-8 text-center">
           <BusIcon className="w-8 h-8 text-slate-400 mx-auto mb-3" />
-          <p className="text-sm font-medium text-slate-900">
+          <p className="text-sm font-medium text-slate-100">
             {buses.length === 0 ? 'Nenhum ônibus cadastrado' : 'Nenhum ônibus corresponde ao filtro'}
           </p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-slate-400">
             {buses.length === 0
               ? 'Cadastre seu primeiro veículo com KM atual para liberar abastecimentos e manutenções.'
               : 'Tente limpar a busca ou selecionar outro status.'}
@@ -218,7 +257,7 @@ export const FleetView: React.FC<{
                 setForm(emptyForm());
                 setFormOpen(true);
               }}
-              className="mt-4 inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-lg bg-[#1D4ED8] text-white text-sm font-medium hover:bg-[#1E40AF] cursor-pointer"
+              className="mt-4 inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-lg bg-cyan-500 text-slate-950 font-semibold border border-cyan-400/70 text-sm font-medium hover:bg-cyan-400 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               Cadastrar ônibus
@@ -228,10 +267,10 @@ export const FleetView: React.FC<{
       ) : (
         <>
           {/* Tabela Desktop */}
-          <div className="hidden md:block bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div className="hidden md:block hud-panel overflow-hidden">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-xs font-medium text-slate-600">
+                <tr className="border-b border-cyan-500/20 bg-[#10151D] text-xs font-medium text-slate-400">
                   <th className="py-3 px-4">Prefixo / Placa</th>
                   <th className="py-3 px-4">Veículo</th>
                   <th className="py-3 px-4">Linha alocada</th>
@@ -240,27 +279,27 @@ export const FleetView: React.FC<{
                   <th className="py-3 px-4 text-right">Ações</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-sm">
+              <tbody className="divide-y divide-slate-800/80 text-sm">
                 {filtered.map((bus) => {
                   const line = bus.linhaId ? lineMap.get(bus.linhaId) : null;
                   return (
-                    <tr key={bus.id} className="hover:bg-slate-50/80 transition-colors">
+                    <tr key={bus.id} className="hover:bg-cyan-500/10 transition-colors">
                       <td className="py-3 px-4">
-                        <div className="font-semibold text-slate-900 font-mono">{bus.prefixo}</div>
-                        <div className="text-xs text-slate-500 font-mono">{bus.placa}</div>
+                        <div className="font-semibold text-slate-100 font-mono">{bus.prefixo}</div>
+                        <div className="text-xs text-slate-400 font-mono">{bus.placa}</div>
                       </td>
                       <td className="py-3 px-4">
-                        <div className="text-slate-900">
+                        <div className="text-slate-100">
                           {bus.marca} {bus.modelo}
                         </div>
-                        <div className="text-xs text-slate-500 font-mono tabular-nums">
+                        <div className="text-xs text-slate-400 font-mono tabular-nums">
                           {bus.ano} · {bus.capacidade} lug.
                         </div>
                       </td>
-                      <td className="py-3 px-4 text-slate-700">
+                      <td className="py-3 px-4 text-slate-300">
                         {line ? `${line.codigo} · ${line.nome}` : 'Sem linha'}
                       </td>
-                      <td className="py-3 px-4 text-right font-mono tabular-nums font-medium text-slate-900">
+                      <td className="py-3 px-4 text-right font-mono tabular-nums font-medium text-slate-100">
                         {formatKm(bus.kmAtual)}
                       </td>
                       <td className={`py-3 px-4 text-xs font-medium ${statusTone(bus.status)}`}>
@@ -271,7 +310,7 @@ export const FleetView: React.FC<{
                           <button
                             type="button"
                             onClick={() => setDetailBus(bus)}
-                            className="p-2 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
+                            className="p-2 rounded-lg text-slate-400 hover:text-cyan-100 hover:bg-cyan-500/15 cursor-pointer"
                             title="Detalhes e histórico"
                             aria-label={`Ver detalhes de ${bus.prefixo}`}
                           >
@@ -281,24 +320,42 @@ export const FleetView: React.FC<{
                             <button
                               type="button"
                               onClick={() => openEdit(bus)}
-                              className="p-2 rounded-lg text-slate-500 hover:text-[#1D4ED8] hover:bg-blue-50 cursor-pointer"
+                              className="p-2 rounded-lg text-slate-400 hover:text-cyan-200 hover:bg-cyan-500/15 cursor-pointer"
                               title="Editar"
                               aria-label={`Editar ${bus.prefixo}`}
                             >
                               <Pencil className="w-4 h-4" />
                             </button>
                           )}
-                          {canDelete && (
-                            <button
-                              type="button"
-                              onClick={() => void handleDelete(bus)}
-                              className="p-2 rounded-lg text-slate-500 hover:text-red-700 hover:bg-red-50 cursor-pointer"
-                              title="Excluir"
-                              aria-label={`Excluir ${bus.prefixo}`}
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          )}
+                          {canDelete &&
+                            (confirmDeleteId === bus.id ? (
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => void handleDelete(bus)}
+                                  className="px-2 py-1 rounded bg-rose-500 text-white text-[11px] font-semibold hover:bg-rose-400 cursor-pointer"
+                                >
+                                  Excluir
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteId(null)}
+                                  className="px-2 py-1 rounded border border-slate-700 text-[11px] text-slate-300 cursor-pointer"
+                                >
+                                  Não
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteId(bus.id)}
+                                className="p-2 rounded-lg text-slate-400 hover:text-rose-300 hover:bg-rose-500/15 cursor-pointer"
+                                title="Excluir"
+                                aria-label={`Excluir ${bus.prefixo}`}
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            ))}
                         </div>
                       </td>
                     </tr>
@@ -313,13 +370,13 @@ export const FleetView: React.FC<{
             {filtered.map((bus) => {
               const line = bus.linhaId ? lineMap.get(bus.linhaId) : null;
               return (
-                <div key={bus.id} className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+                <div key={bus.id} className="hud-panel p-4 space-y-3">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <div className="font-semibold text-slate-900 font-mono">
+                      <div className="font-semibold text-slate-100 font-mono">
                         {bus.prefixo} · {bus.placa}
                       </div>
-                      <div className="text-xs text-slate-600 mt-0.5">
+                      <div className="text-xs text-slate-400 mt-0.5">
                         {bus.marca} {bus.modelo} · {bus.ano}
                       </div>
                     </div>
@@ -327,25 +384,25 @@ export const FleetView: React.FC<{
                       {BUS_STATUS_LABELS[bus.status]}
                     </span>
                   </div>
-                  <div className="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-slate-100">
+                  <div className="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-slate-800/80">
                     <div>
-                      <span className="text-slate-500 block">KM atual</span>
-                      <span className="font-mono tabular-nums font-medium text-slate-900">
+                      <span className="text-slate-400 block">KM atual</span>
+                      <span className="font-mono tabular-nums font-medium text-slate-100">
                         {formatKm(bus.kmAtual)}
                       </span>
                     </div>
                     <div>
-                      <span className="text-slate-500 block">Linha</span>
-                      <span className="text-slate-900 truncate block">
+                      <span className="text-slate-400 block">Linha</span>
+                      <span className="text-slate-100 truncate block">
                         {line ? `${line.codigo} · ${line.nome}` : 'Sem linha'}
                       </span>
                     </div>
                   </div>
-                  <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                  <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-800/80">
                     <button
                       type="button"
                       onClick={() => setDetailBus(bus)}
-                      className="px-3 py-2 min-h-[40px] rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+                      className="px-3 py-2 min-h-[40px] rounded-lg border border-cyan-500/20 text-xs font-medium text-slate-300 hover:bg-cyan-500/10 cursor-pointer"
                     >
                       Detalhes
                     </button>
@@ -353,11 +410,38 @@ export const FleetView: React.FC<{
                       <button
                         type="button"
                         onClick={() => openEdit(bus)}
-                        className="px-3 py-2 min-h-[40px] rounded-lg border border-slate-200 text-xs font-medium text-[#1D4ED8] hover:bg-blue-50 cursor-pointer"
+                        className="px-3 py-2 min-h-[40px] rounded-lg border border-cyan-500/20 text-xs font-medium text-cyan-300 hover:bg-cyan-500/15 cursor-pointer"
                       >
                         Editar
                       </button>
                     )}
+                    {canDelete &&
+                      (confirmDeleteId === bus.id ? (
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => void handleDelete(bus)}
+                            className="px-2.5 py-2 min-h-[40px] rounded-lg bg-rose-500 text-white text-xs font-semibold hover:bg-rose-400 cursor-pointer"
+                          >
+                            Excluir
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="px-2.5 py-2 min-h-[40px] rounded-lg border border-slate-700 text-xs text-slate-300 cursor-pointer"
+                          >
+                            Não
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(bus.id)}
+                          className="px-3 py-2 min-h-[40px] rounded-lg border border-rose-500/25 text-xs font-medium text-rose-300 hover:bg-rose-500/15 cursor-pointer"
+                        >
+                          Excluir
+                        </button>
+                      ))}
                   </div>
                 </div>
               );
@@ -377,7 +461,7 @@ export const FleetView: React.FC<{
             <button
               type="button"
               onClick={() => setFormOpen(false)}
-              className="w-full sm:w-auto px-4 py-2.5 min-h-[44px] rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+              className="w-full sm:w-auto px-4 py-2.5 min-h-[44px] rounded-lg border border-cyan-500/25 bg-[#141A23] text-sm font-medium text-slate-300 hover:bg-cyan-500/10 cursor-pointer"
             >
               Cancelar
             </button>
@@ -385,7 +469,7 @@ export const FleetView: React.FC<{
               type="submit"
               form="bus-form"
               disabled={saving}
-              className="w-full sm:w-auto px-5 py-2.5 min-h-[44px] rounded-lg bg-[#1D4ED8] text-white text-sm font-medium hover:bg-[#1E40AF] disabled:opacity-60 cursor-pointer"
+              className="w-full sm:w-auto px-5 py-2.5 min-h-[44px] rounded-lg bg-cyan-500 text-slate-950 font-semibold border border-cyan-400/70 text-sm font-medium hover:bg-cyan-400 disabled:opacity-60 cursor-pointer"
             >
               {saving ? 'Salvando...' : editingId ? 'Salvar alterações' : 'Cadastrar'}
             </button>
@@ -394,47 +478,47 @@ export const FleetView: React.FC<{
       >
         <form id="bus-form" onSubmit={handleSubmit} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Prefixo *</label>
+            <label className="block text-xs font-medium text-slate-300 mb-1">Prefixo *</label>
             <input
               required
               value={form.prefixo}
               onChange={(e) => setForm({ ...form, prefixo: e.target.value })}
               placeholder="Ex: AMB-01"
-              className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-slate-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8]"
+              className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-cyan-500/25 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-cyan-400/25 focus:border-cyan-400"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Placa *</label>
+            <label className="block text-xs font-medium text-slate-300 mb-1">Placa *</label>
             <input
               required
               value={form.placa}
               onChange={(e) => setForm({ ...form, placa: e.target.value.toUpperCase() })}
               placeholder="Ex: ABC1D23"
-              className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-slate-300 text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8]"
+              className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-cyan-500/25 text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-cyan-400/25 focus:border-cyan-400"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Marca *</label>
+            <label className="block text-xs font-medium text-slate-300 mb-1">Marca *</label>
             <input
               required
               value={form.marca}
               onChange={(e) => setForm({ ...form, marca: e.target.value })}
               placeholder="Mercedes-Benz, Volvo, Scania"
-              className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8]"
+              className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-cyan-500/25 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400/25 focus:border-cyan-400"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Modelo *</label>
+            <label className="block text-xs font-medium text-slate-300 mb-1">Modelo *</label>
             <input
               required
               value={form.modelo}
               onChange={(e) => setForm({ ...form, modelo: e.target.value })}
               placeholder="Marcopolo Paradiso G8"
-              className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8]"
+              className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-cyan-500/25 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400/25 focus:border-cyan-400"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Ano *</label>
+            <label className="block text-xs font-medium text-slate-300 mb-1">Ano *</label>
             <input
               type="number"
               required
@@ -442,11 +526,11 @@ export const FleetView: React.FC<{
               max={2035}
               value={form.ano}
               onChange={(e) => setForm({ ...form, ano: e.target.value })}
-              className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-slate-300 text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8]"
+              className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-cyan-500/25 text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-cyan-400/25 focus:border-cyan-400"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Capacidade (lugares) *</label>
+            <label className="block text-xs font-medium text-slate-300 mb-1">Capacidade (lugares) *</label>
             <input
               type="number"
               required
@@ -454,11 +538,11 @@ export const FleetView: React.FC<{
               max={160}
               value={form.capacidade}
               onChange={(e) => setForm({ ...form, capacidade: e.target.value })}
-              className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-slate-300 text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8]"
+              className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-cyan-500/25 text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-cyan-400/25 focus:border-cyan-400"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">KM atual *</label>
+            <label className="block text-xs font-medium text-slate-300 mb-1">KM atual *</label>
             <input
               type="number"
               required
@@ -466,15 +550,15 @@ export const FleetView: React.FC<{
               step="1"
               value={form.kmAtual}
               onChange={(e) => setForm({ ...form, kmAtual: e.target.value })}
-              className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-slate-300 text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8]"
+              className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-cyan-500/25 text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-cyan-400/25 focus:border-cyan-400"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Status</label>
+            <label className="block text-xs font-medium text-slate-300 mb-1">Status</label>
             <select
               value={form.status}
               onChange={(e) => setForm({ ...form, status: e.target.value as BusStatus })}
-              className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8]"
+              className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-cyan-500/25 text-sm bg-[#141A23] focus:outline-none focus:ring-2 focus:ring-cyan-400/25 focus:border-cyan-400"
             >
               <option value="ativo">Em operação</option>
               <option value="manutencao">Em manutenção</option>
@@ -482,11 +566,11 @@ export const FleetView: React.FC<{
             </select>
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Linha alocada</label>
+            <label className="block text-xs font-medium text-slate-300 mb-1">Linha alocada</label>
             <select
               value={form.linhaId}
               onChange={(e) => setForm({ ...form, linhaId: e.target.value })}
-              className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8]"
+              className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-cyan-500/25 text-sm bg-[#141A23] focus:outline-none focus:ring-2 focus:ring-cyan-400/25 focus:border-cyan-400"
             >
               <option value="">Sem linha alocada</option>
               {lines.map((line) => (
@@ -497,21 +581,21 @@ export const FleetView: React.FC<{
             </select>
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Chassi</label>
+            <label className="block text-xs font-medium text-slate-300 mb-1">Chassi</label>
             <input
               value={form.chassi}
               onChange={(e) => setForm({ ...form, chassi: e.target.value })}
               placeholder="Opcional"
-              className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-slate-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8]"
+              className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-cyan-500/25 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-cyan-400/25 focus:border-cyan-400"
             />
           </div>
           <div className="sm:col-span-2">
-            <label className="block text-xs font-medium text-slate-700 mb-1">Observações</label>
+            <label className="block text-xs font-medium text-slate-300 mb-1">Observações</label>
             <textarea
               rows={2}
               value={form.observacoes}
               onChange={(e) => setForm({ ...form, observacoes: e.target.value })}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8]"
+              className="w-full px-3 py-2 rounded-lg border border-cyan-500/25 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400/25 focus:border-cyan-400"
             />
           </div>
         </form>
@@ -532,7 +616,7 @@ export const FleetView: React.FC<{
           <button
             type="button"
             onClick={() => setDetailBus(null)}
-            className="w-full sm:w-auto px-4 py-2.5 min-h-[44px] rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+            className="w-full sm:w-auto px-4 py-2.5 min-h-[44px] rounded-lg border border-cyan-500/25 bg-[#141A23] text-sm font-medium text-slate-300 hover:bg-cyan-500/10 cursor-pointer"
           >
             Fechar
           </button>
@@ -540,48 +624,80 @@ export const FleetView: React.FC<{
       >
         {detailBus && detailStats && (
           <div className="space-y-6">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm pb-4 border-b border-slate-200">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm pb-4 border-b border-cyan-500/20">
               <div>
-                <span className="text-xs text-slate-500 block">KM atual</span>
-                <span className="font-mono tabular-nums font-semibold text-slate-900">
+                <span className="text-xs text-slate-400 block">KM atual</span>
+                <span className="font-mono tabular-nums font-semibold text-slate-100">
                   {formatKm(detailBus.kmAtual)}
                 </span>
               </div>
               <div>
-                <span className="text-xs text-slate-500 block">Média consumo</span>
-                <span className="font-mono tabular-nums font-semibold text-slate-900">
+                <span className="text-xs text-slate-400 block">Linha alocada</span>
+                <span className="font-medium text-slate-100 truncate block">
+                  {detailStats.line ? `${detailStats.line.codigo} · ${detailStats.line.nome}` : 'Sem linha'}
+                </span>
+              </div>
+              <div>
+                <span className="text-xs text-slate-400 block">Média consumo</span>
+                <span className="font-mono tabular-nums font-semibold text-cyan-300">
                   {detailStats.mediaKmL > 0 ? `${formatNumber(detailStats.mediaKmL, 2)} km/L` : '—'}
                 </span>
               </div>
               <div>
-                <span className="text-xs text-slate-500 block">Total combustível</span>
-                <span className="font-mono tabular-nums font-semibold text-slate-900">
+                <span className="text-xs text-slate-400 block">Total combustível</span>
+                <span className="font-mono tabular-nums font-semibold text-slate-100">
                   {formatCurrency(detailStats.totalFuel)}
                 </span>
               </div>
               <div>
-                <span className="text-xs text-slate-500 block">Total manutenção</span>
-                <span className="font-mono tabular-nums font-semibold text-slate-900">
+                <span className="text-xs text-slate-400 block">Total manutenção</span>
+                <span className="font-mono tabular-nums font-semibold text-slate-100">
                   {formatCurrency(detailStats.totalMaint)}
                 </span>
               </div>
+              {canSeeFinance && (
+                <>
+                  <div>
+                    <span className="text-xs text-slate-400 block">Despesas extras</span>
+                    <span className="font-mono tabular-nums font-semibold text-slate-100">
+                      {formatCurrency(detailStats.totalExtras)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-xs text-slate-400 block">Receitas vinculadas</span>
+                    <span className="font-mono tabular-nums font-semibold text-emerald-400">
+                      {formatCurrency(detailStats.totalReceitas)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-xs text-slate-400 block">Saldo do veículo</span>
+                    <span
+                      className={`font-mono tabular-nums font-semibold ${
+                        detailStats.saldo >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                      }`}
+                    >
+                      {formatCurrency(detailStats.saldo)}
+                    </span>
+                  </div>
+                </>
+              )}
             </div>
 
             <div>
-              <h3 className="text-sm font-semibold text-slate-900 mb-2">Últimas manutenções</h3>
+              <h3 className="text-sm font-semibold text-white mb-2">Últimas manutenções</h3>
               {detailStats.mLogs.length === 0 ? (
-                <p className="text-xs text-slate-500">Nenhuma manutenção registrada para este ônibus.</p>
+                <p className="text-xs text-slate-400">Nenhuma manutenção registrada para este ônibus.</p>
               ) : (
-                <div className="divide-y divide-slate-100 border border-slate-200 rounded-lg">
+                <div className="divide-y divide-slate-800/80 border border-cyan-500/20 rounded-lg">
                   {detailStats.mLogs.slice(0, 6).map((m) => (
                     <div key={m.id} className="px-3 py-2.5 flex items-center justify-between gap-3 text-xs">
                       <div className="min-w-0">
-                        <p className="font-medium text-slate-900 truncate">{m.descricao}</p>
-                        <p className="text-slate-500 font-mono tabular-nums">
+                        <p className="font-medium text-slate-100 truncate">{m.descricao}</p>
+                        <p className="text-slate-400 font-mono tabular-nums">
                           {formatDateBR(m.data)} · {formatKm(m.kmNoServico)} · {MAINTENANCE_STATUS_LABELS[m.status]}
                         </p>
                       </div>
-                      <span className="font-mono tabular-nums font-medium text-slate-900 shrink-0">
+                      <span className="font-mono tabular-nums font-medium text-slate-100 shrink-0">
                         {formatCurrency(m.valor)}
                       </span>
                     </div>
@@ -591,23 +707,23 @@ export const FleetView: React.FC<{
             </div>
 
             <div>
-              <h3 className="text-sm font-semibold text-slate-900 mb-2">Últimos abastecimentos</h3>
+              <h3 className="text-sm font-semibold text-white mb-2">Últimos abastecimentos</h3>
               {detailStats.fLogs.length === 0 ? (
-                <p className="text-xs text-slate-500">Nenhum abastecimento registrado para este ônibus.</p>
+                <p className="text-xs text-slate-400">Nenhum abastecimento registrado para este ônibus.</p>
               ) : (
-                <div className="divide-y divide-slate-100 border border-slate-200 rounded-lg">
+                <div className="divide-y divide-slate-800/80 border border-cyan-500/20 rounded-lg">
                   {detailStats.fLogs.slice(0, 6).map((f) => (
                     <div key={f.id} className="px-3 py-2.5 flex items-center justify-between gap-3 text-xs">
                       <div className="min-w-0">
-                        <p className="font-medium text-slate-900 font-mono tabular-nums">
+                        <p className="font-medium text-slate-100 font-mono tabular-nums">
                           {formatDateBR(f.data)} · {formatNumber(f.litros, 1)} L
                         </p>
-                        <p className="text-slate-500 font-mono tabular-nums">
+                        <p className="text-slate-400 font-mono tabular-nums">
                           {formatKm(f.kmAtual)}
                           {f.consumoKmL ? ` · ${formatNumber(f.consumoKmL, 2)} km/L` : ''}
                         </p>
                       </div>
-                      <span className="font-mono tabular-nums font-medium text-slate-900 shrink-0">
+                      <span className="font-mono tabular-nums font-medium text-slate-100 shrink-0">
                         {formatCurrency(f.valorTotal)}
                       </span>
                     </div>

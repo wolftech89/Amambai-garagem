@@ -40,6 +40,7 @@ export const LinesView: React.FC<{ openCreateSignal: number }> = ({ openCreateSi
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<LineForm>(emptyForm());
   const [saving, setSaving] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   React.useEffect(() => {
     if (openCreateSignal > 0 && canEdit) {
@@ -117,10 +118,10 @@ export const LinesView: React.FC<{ openCreateSignal: number }> = ({ openCreateSi
   return (
     <div className="space-y-6">
       {lines.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-xl p-8 text-center">
+        <div className="hud-panel p-8 text-center">
           <Route className="w-8 h-8 text-slate-400 mx-auto mb-3" />
-          <p className="text-sm font-medium text-slate-900">Nenhuma linha cadastrada</p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="text-sm font-medium text-slate-100">Nenhuma linha cadastrada</p>
+          <p className="mt-1 text-xs text-slate-400">
             Cadastre as rotas intermunicipais, urbanas ou de fretamento e aloque os ônibus de cada linha.
           </p>
         </div>
@@ -130,18 +131,18 @@ export const LinesView: React.FC<{ openCreateSignal: number }> = ({ openCreateSi
             const allocated = busesByLine.get(line.id) || [];
             const availableBuses = buses.filter((b) => b.linhaId !== line.id);
             return (
-              <div key={line.id} className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col">
+              <div key={line.id} className="hud-panel p-5 flex flex-col">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2 text-xs text-slate-500 font-mono">
+                    <div className="flex items-center gap-2 text-xs text-slate-400 font-mono">
                       <span>{line.codigo}</span>
                       <span aria-hidden="true">·</span>
-                      <span className={line.ativa ? 'text-emerald-700 font-medium' : 'text-slate-500'}>
+                      <span className={line.ativa ? 'text-emerald-400 font-medium' : 'text-slate-400'}>
                         {line.ativa ? 'Ativa' : 'Inativa'}
                       </span>
                     </div>
-                    <h3 className="text-base font-semibold text-slate-900 mt-1 truncate">{line.nome}</h3>
-                    <div className="mt-1 flex items-center gap-1.5 text-xs text-slate-600 flex-wrap">
+                    <h3 className="text-base font-semibold text-white mt-1 truncate">{line.nome}</h3>
+                    <div className="mt-1 flex items-center gap-1.5 text-xs text-slate-400 flex-wrap">
                       <span>{line.origem}</span>
                       <ArrowRight className="w-3 h-3 text-slate-400 shrink-0" />
                       <span>{line.destino}</span>
@@ -149,7 +150,7 @@ export const LinesView: React.FC<{ openCreateSignal: number }> = ({ openCreateSi
                       <span className="font-mono tabular-nums">{formatKm(line.distanciaKm)}</span>
                     </div>
                     {line.horarios && (
-                      <p className="mt-1.5 text-xs text-slate-500">Horários: {line.horarios}</p>
+                      <p className="mt-1.5 text-xs text-slate-400">Horários: {line.horarios}</p>
                     )}
                   </div>
                   {canEdit && (
@@ -157,45 +158,63 @@ export const LinesView: React.FC<{ openCreateSignal: number }> = ({ openCreateSi
                       <button
                         type="button"
                         onClick={() => openEdit(line)}
-                        className="p-2 rounded-lg text-slate-500 hover:text-[#1D4ED8] hover:bg-blue-50 cursor-pointer"
+                        className="p-2 rounded-lg text-slate-400 hover:text-cyan-200 hover:bg-cyan-500/15 cursor-pointer"
                         aria-label={`Editar linha ${line.codigo}`}
                       >
                         <Pencil className="w-4 h-4" />
                       </button>
-                      {canDelete && (
-                        <button
-                          type="button"
-                          onClick={() => void deleteLine(line.id)}
-                          className="p-2 rounded-lg text-slate-500 hover:text-red-700 hover:bg-red-50 cursor-pointer"
-                          aria-label={`Excluir linha ${line.codigo}`}
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      )}
+                      {canDelete &&
+                        (confirmDeleteId === line.id ? (
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => void deleteLine(line.id).then(() => setConfirmDeleteId(null))}
+                              className="px-2 py-1 rounded bg-rose-500 text-white text-[11px] font-semibold hover:bg-rose-400 cursor-pointer"
+                            >
+                              Excluir
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(null)}
+                              className="px-2 py-1 rounded border border-slate-700 text-[11px] text-slate-300 cursor-pointer"
+                            >
+                              Não
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(line.id)}
+                            className="p-2 rounded-lg text-slate-400 hover:text-rose-300 hover:bg-rose-500/15 cursor-pointer"
+                            aria-label={`Excluir linha ${line.codigo}`}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        ))}
                     </div>
                   )}
                 </div>
 
-                <div className="mt-4 pt-4 border-t border-slate-100 flex-1 space-y-3">
-                  <div className="flex items-center justify-between text-xs text-slate-500">
+                <div className="mt-4 pt-4 border-t border-slate-800/80 flex-1 space-y-3">
+                  <div className="flex items-center justify-between text-xs text-slate-400">
                     <span>Ônibus alocados ({allocated.length})</span>
                   </div>
                   {allocated.length === 0 ? (
-                    <p className="text-xs text-slate-500">Nenhum ônibus alocado nesta linha.</p>
+                    <p className="text-xs text-slate-400">Nenhum ônibus alocado nesta linha.</p>
                   ) : (
-                    <div className="divide-y divide-slate-100">
+                    <div className="divide-y divide-slate-800/80">
                       {allocated.map((bus) => (
                         <div key={bus.id} className="py-2 flex items-center justify-between gap-2 text-xs">
-                          <div className="font-mono text-slate-900">
+                          <div className="font-mono text-slate-100">
                             <span className="font-semibold">{bus.prefixo}</span>
                             <span className="text-slate-400 mx-1.5">·</span>
-                            <span className="text-slate-600">{bus.placa}</span>
+                            <span className="text-slate-400">{bus.placa}</span>
                           </div>
                           {canEdit && (
                             <button
                               type="button"
                               onClick={() => void handleAllocate(bus.id, '')}
-                              className="text-slate-500 hover:text-red-700 font-medium cursor-pointer"
+                              className="text-slate-400 hover:text-rose-300 font-medium cursor-pointer"
                             >
                               Desalocar
                             </button>
@@ -213,7 +232,7 @@ export const LinesView: React.FC<{ openCreateSignal: number }> = ({ openCreateSi
                           void handleAllocate(e.target.value, line.id);
                           e.target.value = '';
                         }}
-                        className="w-full min-h-[40px] px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8]"
+                        className="w-full min-h-[40px] px-3 py-2 rounded-lg border border-cyan-500/25 bg-[#141A23] text-xs text-slate-300 focus:outline-none focus:ring-2 focus:ring-cyan-400/25 focus:border-cyan-400"
                         aria-label={`Alocar ônibus à linha ${line.nome}`}
                       >
                         <option value="">+ Alocar ônibus nesta linha...</option>
@@ -241,7 +260,7 @@ export const LinesView: React.FC<{ openCreateSignal: number }> = ({ openCreateSi
             <button
               type="button"
               onClick={() => setFormOpen(false)}
-              className="w-full sm:w-auto px-4 py-2.5 min-h-[44px] rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+              className="w-full sm:w-auto px-4 py-2.5 min-h-[44px] rounded-lg border border-cyan-500/25 bg-[#141A23] text-sm font-medium text-slate-300 hover:bg-cyan-500/10 cursor-pointer"
             >
               Cancelar
             </button>
@@ -249,7 +268,7 @@ export const LinesView: React.FC<{ openCreateSignal: number }> = ({ openCreateSi
               type="submit"
               form="line-form"
               disabled={saving}
-              className="w-full sm:w-auto px-5 py-2.5 min-h-[44px] rounded-lg bg-[#1D4ED8] text-white text-sm font-medium hover:bg-[#1E40AF] disabled:opacity-60 cursor-pointer"
+              className="w-full sm:w-auto px-5 py-2.5 min-h-[44px] rounded-lg bg-cyan-500 text-slate-950 font-semibold border border-cyan-400/70 text-sm font-medium hover:bg-cyan-400 disabled:opacity-60 cursor-pointer"
             >
               {saving ? 'Salvando...' : editingId ? 'Salvar alterações' : 'Cadastrar'}
             </button>
@@ -258,17 +277,17 @@ export const LinesView: React.FC<{ openCreateSignal: number }> = ({ openCreateSi
       >
         <form id="line-form" onSubmit={handleSubmit} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Código *</label>
+            <label className="block text-xs font-medium text-slate-300 mb-1">Código *</label>
             <input
               required
               value={form.codigo}
               onChange={(e) => setForm({ ...form, codigo: e.target.value })}
               placeholder="Ex: L-01"
-              className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-slate-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8]"
+              className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-cyan-500/25 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-cyan-400/25 focus:border-cyan-400"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Distância (km) *</label>
+            <label className="block text-xs font-medium text-slate-300 mb-1">Distância (km) *</label>
             <input
               type="number"
               required
@@ -277,46 +296,46 @@ export const LinesView: React.FC<{ openCreateSignal: number }> = ({ openCreateSi
               value={form.distanciaKm}
               onChange={(e) => setForm({ ...form, distanciaKm: e.target.value })}
               placeholder="Ex: 145"
-              className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-slate-300 text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8]"
+              className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-cyan-500/25 text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-cyan-400/25 focus:border-cyan-400"
             />
           </div>
           <div className="sm:col-span-2">
-            <label className="block text-xs font-medium text-slate-700 mb-1">Nome da linha *</label>
+            <label className="block text-xs font-medium text-slate-300 mb-1">Nome da linha *</label>
             <input
               required
               value={form.nome}
               onChange={(e) => setForm({ ...form, nome: e.target.value })}
               placeholder="Ex: Amambai — Campo Grande"
-              className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8]"
+              className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-cyan-500/25 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400/25 focus:border-cyan-400"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Origem *</label>
+            <label className="block text-xs font-medium text-slate-300 mb-1">Origem *</label>
             <input
               required
               value={form.origem}
               onChange={(e) => setForm({ ...form, origem: e.target.value })}
               placeholder="Amambai"
-              className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8]"
+              className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-cyan-500/25 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400/25 focus:border-cyan-400"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Destino *</label>
+            <label className="block text-xs font-medium text-slate-300 mb-1">Destino *</label>
             <input
               required
               value={form.destino}
               onChange={(e) => setForm({ ...form, destino: e.target.value })}
               placeholder="Campo Grande"
-              className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8]"
+              className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-cyan-500/25 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400/25 focus:border-cyan-400"
             />
           </div>
           <div className="sm:col-span-2">
-            <label className="block text-xs font-medium text-slate-700 mb-1">Horários de saída</label>
+            <label className="block text-xs font-medium text-slate-300 mb-1">Horários de saída</label>
             <input
               value={form.horarios}
               onChange={(e) => setForm({ ...form, horarios: e.target.value })}
               placeholder="Ex: 06:00 · 12:30 · 18:00"
-              className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8]"
+              className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-cyan-500/25 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400/25 focus:border-cyan-400"
             />
           </div>
           <div className="sm:col-span-2 flex items-center gap-2">
@@ -325,9 +344,9 @@ export const LinesView: React.FC<{ openCreateSignal: number }> = ({ openCreateSi
               type="checkbox"
               checked={form.ativa}
               onChange={(e) => setForm({ ...form, ativa: e.target.checked })}
-              className="w-4 h-4 accent-[#1D4ED8]"
+              className="w-4 h-4 accent-cyan-400"
             />
-            <label htmlFor="line-active" className="text-sm text-slate-700">
+            <label htmlFor="line-active" className="text-sm text-slate-300">
               Linha ativa para operação
             </label>
           </div>

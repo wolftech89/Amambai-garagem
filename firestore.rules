@@ -74,6 +74,14 @@ service cloud.firestore {
       );
     }
 
+    function isHrAuthorized() {
+      return isActiveUser() && (
+        userRole() == 'admin_ti' ||
+        userRole() == 'rh' ||
+        userRole() == 'gestor'
+      );
+    }
+
     function isOptionalString(data, field, maxLen) {
       return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
     }
@@ -99,8 +107,12 @@ service cloud.firestore {
       return data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
         data.uid.matches('^[a-zA-Z0-9_\\-]+$') &&
         data.nome is string && data.nome.size() >= 2 && data.nome.size() <= 120 &&
-        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
-        data.role is string && data.role in ['admin_ti', 'gestor', 'gestor_frota', 'mecanico'] &&
+        isOptionalString(data, 'email', 160) &&
+        isOptionalString(data, 'username', 64) &&
+        (!('username' in data) || (data.username.size() >= 3 && data.username.matches('^[a-z0-9._-]+$'))) &&
+        (!('authType' in data) || (data.authType is string && data.authType in ['firebase', 'local'])) &&
+        (('email' in data) || ('username' in data)) &&
+        data.role is string && data.role in ['admin_ti', 'gestor', 'rh', 'gestor_frota', 'mecanico'] &&
         data.ativo is bool &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
@@ -220,8 +232,8 @@ service cloud.firestore {
       allow list: if isAdminTi();
 
       allow create: if isSignedIn() && isValidId(userId) && isValidUserProfile(incoming()) &&
-        incoming().keys().hasAll(['uid', 'nome', 'email', 'role', 'ativo', 'createdAt', 'updatedAt']) &&
-        incoming().keys().hasOnly(['uid', 'nome', 'email', 'role', 'ativo', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasAll(['uid', 'nome', 'role', 'ativo', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['uid', 'nome', 'email', 'username', 'authType', 'role', 'ativo', 'createdAt', 'updatedAt']) &&
         incoming().uid == userId &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time && (
@@ -238,13 +250,14 @@ service cloud.firestore {
         incoming().uid == existing().uid &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time && (
-          (isAdminTi() && incoming().diff(existing()).affectedKeys().hasOnly(['nome', 'email', 'role', 'ativo', 'updatedAt'])) ||
+          (isAdminTi() && incoming().diff(existing()).affectedKeys().hasOnly(['nome', 'email', 'username', 'authType', 'role', 'ativo', 'updatedAt'])) ||
           (
             isVerified() &&
             request.auth.uid == userId &&
             incoming().role == existing().role &&
             incoming().ativo == existing().ativo &&
-            incoming().email == existing().email &&
+            incoming().get('email', '') == existing().get('email', '') &&
+            incoming().get('username', '') == existing().get('username', '') &&
             incoming().diff(existing()).affectedKeys().hasOnly(['nome', 'updatedAt'])
           )
         );
@@ -469,6 +482,202 @@ service cloud.firestore {
 
       allow update: if false;
       allow delete: if isAdminTi() && isValidId(messageId);
+    }
+
+    // -----------------------------------------------------------------------
+    // /improvement_tickets/{ticketId} — Melhorias e registro de bugs
+    // -----------------------------------------------------------------------
+    function isValidImprovementTicket(data) {
+      return data.tipo is string && data.tipo in ['melhoria', 'bug'] &&
+        data.titulo is string && data.titulo.size() >= 4 && data.titulo.size() <= 140 &&
+        data.descricao is string && data.descricao.size() >= 10 && data.descricao.size() <= 2000 &&
+        data.modulo is string && data.modulo in ['dashboards', 'frota_config', 'financeiro', 'rh', 'comunicacao', 'ti_sistema', 'usuarios', 'status_sistema', 'geral'] &&
+        data.prioridade is string && data.prioridade in ['baixa', 'media', 'alta', 'critica'] &&
+        data.status is string && data.status in ['aberto', 'em_analise', 'em_desenvolvimento', 'resolvido', 'recusado'] &&
+        data.autorUid is string && isValidId(data.autorUid) &&
+        data.autorNome is string && data.autorNome.size() >= 1 && data.autorNome.size() <= 120 &&
+        isOptionalString(data, 'autorRole', 40) &&
+        isOptionalString(data, 'respostaAdmin', 1500) &&
+        isOptionalString(data, 'respondidoPor', 120) &&
+        data.createdAtIso is string && data.createdAtIso.size() >= 10 && data.createdAtIso.size() <= 40 &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    match /improvement_tickets/{ticketId} {
+      allow get: if isActiveUser() && isValidId(ticketId);
+      allow list: if isActiveUser();
+
+      allow create: if isVerified() && isValidId(ticketId) && isValidImprovementTicket(incoming()) &&
+        incoming().keys().hasAll(['tipo', 'titulo', 'descricao', 'modulo', 'prioridade', 'status', 'autorUid', 'autorNome', 'createdAtIso', 'createdBy', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['tipo', 'titulo', 'descricao', 'modulo', 'prioridade', 'status', 'autorUid', 'autorNome', 'autorRole', 'createdAtIso', 'createdBy', 'createdAt', 'updatedAt']) &&
+        incoming().autorUid == request.auth.uid &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().status == 'aberto' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isActiveUser();
+
+      allow update: if isVerified() && isValidId(ticketId) && isValidImprovementTicket(incoming()) &&
+        incoming().autorUid == existing().autorUid &&
+        incoming().autorNome == existing().autorNome &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().createdAtIso == existing().createdAtIso &&
+        incoming().updatedAt == request.time && (
+          (
+            isAdminTi() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'prioridade', 'respostaAdmin', 'respondidoPor', 'modulo', 'updatedAt'])
+          ) ||
+          (
+            isActiveUser() &&
+            existing().autorUid == request.auth.uid &&
+            existing().status == 'aberto' &&
+            incoming().status == 'aberto' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['titulo', 'descricao', 'prioridade', 'modulo', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isAdminTi() && isValidId(ticketId);
+    }
+
+    // -----------------------------------------------------------------------
+    // /hr_employees/{employeeId} — Fichas de colaboradores & saúde (RH/Gestor/Admin TI)
+    // -----------------------------------------------------------------------
+    function isValidHrEmployee(data) {
+      return data.nome is string && data.nome.size() >= 2 && data.nome.size() <= 120 &&
+        isOptionalString(data, 'matricula', 32) &&
+        isOptionalString(data, 'cpf', 20) &&
+        data.cargo is string && data.cargo.size() >= 2 && data.cargo.size() <= 80 &&
+        data.setor is string && data.setor in ['operacao', 'manutencao', 'administracao', 'rh', 'ti'] &&
+        isValidDateString(data.dataAdmissao) &&
+        isOptionalString(data, 'dataNascimento', 32) &&
+        isOptionalString(data, 'telefone', 32) &&
+        isOptionalString(data, 'contatoEmergencia', 140) &&
+        (!('tipoSanguineo' in data) || (data.tipoSanguineo is string && data.tipoSanguineo in ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'nao_informado'])) &&
+        isOptionalString(data, 'alergiasCondicoes', 400) &&
+        isOptionalString(data, 'cnhNumero', 24) &&
+        isOptionalString(data, 'cnhCategoria', 12) &&
+        isOptionalString(data, 'cnhValidade', 32) &&
+        isOptionalString(data, 'toxicologicoValidade', 32) &&
+        data.status is string && data.status in ['ativo', 'ferias', 'afastado', 'desligado'] &&
+        isOptionalString(data, 'usuarioVinculadoUid', 128) &&
+        isOptionalString(data, 'observacoes', 600) &&
+        data.createdBy is string && data.createdBy.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    match /hr_employees/{employeeId} {
+      allow get: if isHrAuthorized() && isValidId(employeeId);
+      allow list: if isHrAuthorized();
+
+      allow create: if isVerified() && isValidId(employeeId) && isValidHrEmployee(incoming()) &&
+        incoming().keys().hasAll(['nome', 'cargo', 'setor', 'dataAdmissao', 'status', 'createdBy', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['nome', 'matricula', 'cpf', 'cargo', 'setor', 'dataAdmissao', 'dataNascimento', 'telefone', 'contatoEmergencia', 'tipoSanguineo', 'alergiasCondicoes', 'cnhNumero', 'cnhCategoria', 'cnhValidade', 'toxicologicoValidade', 'status', 'usuarioVinculadoUid', 'observacoes', 'createdBy', 'createdAt', 'updatedAt']) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isHrAuthorized();
+
+      allow update: if isVerified() && isValidId(employeeId) && isValidHrEmployee(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isHrAuthorized() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['nome', 'matricula', 'cpf', 'cargo', 'setor', 'dataAdmissao', 'dataNascimento', 'telefone', 'contatoEmergencia', 'tipoSanguineo', 'alergiasCondicoes', 'cnhNumero', 'cnhCategoria', 'cnhValidade', 'toxicologicoValidade', 'status', 'usuarioVinculadoUid', 'observacoes', 'updatedAt']);
+
+      allow delete: if isAdminTi() && isValidId(employeeId);
+    }
+
+    // -----------------------------------------------------------------------
+    // /hr_exams/{examId} — Exames de rotina, ASO e toxicológicos (RH/Gestor/Admin TI)
+    // -----------------------------------------------------------------------
+    function isValidHrExam(data) {
+      return data.employeeId is string && isValidId(data.employeeId) &&
+        isOptionalString(data, 'employeeNome', 120) &&
+        data.tipo is string && data.tipo in ['admissional', 'periodico', 'toxicologico', 'audiometria', 'acuidade_visual', 'eletrocardiograma', 'glicemia_hemograma', 'retorno_trabalho', 'mudanca_funcao', 'demissional', 'vacina'] &&
+        data.descricao is string && data.descricao.size() >= 2 && data.descricao.size() <= 240 &&
+        isValidDateString(data.dataRealizacao) &&
+        isOptionalString(data, 'dataVencimento', 32) &&
+        isOptionalString(data, 'clinicaMedico', 140) &&
+        isOptionalString(data, 'crmMedico', 40) &&
+        data.resultado is string && data.resultado in ['apto', 'apto_restricoes', 'inapto_temporario', 'pendente'] &&
+        isOptionalString(data, 'restricoesObservacoes', 500) &&
+        data.status is string && data.status in ['agendado', 'realizado', 'vencido', 'cancelado'] &&
+        isOptionalNumber(data, 'custo', 0, 1000000) &&
+        isValidOrigin(data.origem) &&
+        data.createdBy is string && data.createdBy.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    match /hr_exams/{examId} {
+      allow get: if isHrAuthorized() && isValidId(examId);
+      allow list: if isHrAuthorized();
+
+      allow create: if isVerified() && isValidId(examId) && isValidHrExam(incoming()) &&
+        incoming().keys().hasAll(['employeeId', 'tipo', 'descricao', 'dataRealizacao', 'resultado', 'status', 'origem', 'createdBy', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['employeeId', 'employeeNome', 'tipo', 'descricao', 'dataRealizacao', 'dataVencimento', 'clinicaMedico', 'crmMedico', 'resultado', 'restricoesObservacoes', 'status', 'custo', 'origem', 'createdBy', 'createdAt', 'updatedAt']) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isHrAuthorized() &&
+        exists(/databases/$(database)/documents/hr_employees/$(incoming().employeeId));
+
+      allow update: if isVerified() && isValidId(examId) && isValidHrExam(incoming()) &&
+        incoming().employeeId == existing().employeeId &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isHrAuthorized() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['employeeNome', 'tipo', 'descricao', 'dataRealizacao', 'dataVencimento', 'clinicaMedico', 'crmMedico', 'resultado', 'restricoesObservacoes', 'status', 'custo', 'updatedAt']);
+
+      allow delete: if isAdminTi() && isValidId(examId);
+    }
+
+    // -----------------------------------------------------------------------
+    // /hr_medical_leaves/{leaveId} — Atestados e afastamentos (RH/Gestor/Admin TI)
+    // -----------------------------------------------------------------------
+    function isValidHrMedicalLeave(data) {
+      return data.employeeId is string && isValidId(data.employeeId) &&
+        isOptionalString(data, 'employeeNome', 120) &&
+        data.tipo is string && data.tipo in ['atestado_medico', 'acidente_trabalho', 'licenca_medica', 'acompanhamento_cronico', 'restricao_temporaria'] &&
+        isValidDateString(data.dataInicio) &&
+        isValidDateString(data.dataFim) &&
+        data.diasAfastamento is number && data.diasAfastamento >= 1 && data.diasAfastamento <= 3650 &&
+        isOptionalString(data, 'cidGrupo', 40) &&
+        isOptionalString(data, 'medicoClinica', 140) &&
+        data.status is string && data.status in ['ativo', 'encerrado'] &&
+        isOptionalString(data, 'observacoes', 500) &&
+        data.createdBy is string && data.createdBy.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    match /hr_medical_leaves/{leaveId} {
+      allow get: if isHrAuthorized() && isValidId(leaveId);
+      allow list: if isHrAuthorized();
+
+      allow create: if isVerified() && isValidId(leaveId) && isValidHrMedicalLeave(incoming()) &&
+        incoming().keys().hasAll(['employeeId', 'tipo', 'dataInicio', 'dataFim', 'diasAfastamento', 'status', 'createdBy', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['employeeId', 'employeeNome', 'tipo', 'dataInicio', 'dataFim', 'diasAfastamento', 'cidGrupo', 'medicoClinica', 'status', 'observacoes', 'createdBy', 'createdAt', 'updatedAt']) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isHrAuthorized() &&
+        exists(/databases/$(database)/documents/hr_employees/$(incoming().employeeId));
+
+      allow update: if isVerified() && isValidId(leaveId) && isValidHrMedicalLeave(incoming()) &&
+        incoming().employeeId == existing().employeeId &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isHrAuthorized() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['employeeNome', 'tipo', 'dataInicio', 'dataFim', 'diasAfastamento', 'cidGrupo', 'medicoClinica', 'status', 'observacoes', 'updatedAt']);
+
+      allow delete: if isAdminTi() && isValidId(leaveId);
     }
   }
 }

@@ -72,8 +72,8 @@ export const CrmView: React.FC = () => {
   if (loading || !snapshot) {
     return (
       <div className="space-y-4">
-        <div className="h-12 rounded-xl bg-white border border-slate-200 animate-pulse" />
-        <div className="h-96 rounded-xl bg-white border border-slate-200 animate-pulse" />
+        <div className="h-12 rounded-xl bg-[#141A23] border border-cyan-500/20 animate-pulse" />
+        <div className="h-96 rounded-xl bg-[#141A23] border border-cyan-500/20 animate-pulse" />
       </div>
     );
   }
@@ -85,7 +85,7 @@ export const CrmView: React.FC = () => {
     <div className="space-y-5">
       {/* Navegação por abas + atualizar */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div className="flex flex-wrap gap-1.5 bg-white border border-slate-200 rounded-xl p-1.5">
+        <div className="flex flex-wrap gap-1.5 hud-panel p-1.5">
           {TABS.map((t) => {
             const active = tab === t.id;
             return (
@@ -95,13 +95,13 @@ export const CrmView: React.FC = () => {
                 onClick={() => setTab(t.id)}
                 className={`px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#1D4ED8] text-white'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                    ? 'bg-cyan-500 text-slate-950 font-semibold border border-cyan-400/70'
+                    : 'text-slate-400 hover:bg-cyan-500/15 hover:text-cyan-100'
                 }`}
               >
                 {t.label}
                 {t.id === 'telegram' && pendingApprovals > 0 && (
-                  <span className="ml-1.5 px-1.5 py-0.5 rounded bg-amber-500 text-white text-[10px] font-mono">
+                  <span className="ml-1.5 px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 font-semibold text-[10px] font-mono">
                     {pendingApprovals}
                   </span>
                 )}
@@ -113,7 +113,7 @@ export const CrmView: React.FC = () => {
           type="button"
           onClick={() => void handleRefresh()}
           disabled={refreshing}
-          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[40px] rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap cursor-pointer"
+          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[40px] rounded-lg border border-cyan-500/20 bg-[#141A23] text-xs font-medium text-slate-300 hover:bg-cyan-500/10 whitespace-nowrap cursor-pointer"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
           Atualizar

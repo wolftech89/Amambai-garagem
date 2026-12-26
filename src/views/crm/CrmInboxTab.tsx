@@ -22,10 +22,10 @@ interface CrmInboxTabProps {
 }
 
 const SENTIMENT_LABEL: Record<CrmSentiment, { text: string; cls: string }> = {
-  positivo: { text: 'Positivo', cls: 'text-emerald-700' },
-  neutro: { text: 'Neutro', cls: 'text-slate-600' },
-  atencao: { text: 'Atenção', cls: 'text-amber-700' },
-  irritado: { text: 'Irritado', cls: 'text-red-700' },
+  positivo: { text: 'Positivo', cls: 'text-emerald-400' },
+  neutro: { text: 'Neutro', cls: 'text-slate-400' },
+  atencao: { text: 'Atenção', cls: 'text-amber-400' },
+  irritado: { text: 'Irritado', cls: 'text-rose-400' },
 };
 
 export const CrmInboxTab: React.FC<CrmInboxTabProps> = ({ data, apiFetch, onRefresh, notify }) => {
@@ -275,14 +275,14 @@ export const CrmInboxTab: React.FC<CrmInboxTabProps> = ({ data, apiFetch, onRefr
 
   return (
     <div className="space-y-4">
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden grid grid-cols-1 xl:grid-cols-[290px_1fr_300px] min-h-[580px]">
+      <div className="hud-panel overflow-hidden grid grid-cols-1 xl:grid-cols-[290px_1fr_300px] min-h-[580px]">
         {/* Coluna 1: Fila */}
-        <aside className="border-b xl:border-b-0 xl:border-r border-slate-200 flex flex-col">
-          <div className="p-3 border-b border-slate-200 space-y-2">
+        <aside className="border-b xl:border-b-0 xl:border-r border-cyan-500/20 flex flex-col">
+          <div className="p-3 border-b border-cyan-500/20 space-y-2">
             <button
               type="button"
               onClick={() => setShowNewModal(true)}
-              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[40px] rounded-lg bg-[#1D4ED8] text-white text-xs font-medium hover:bg-[#1E40AF] cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[40px] rounded-lg bg-cyan-500 text-slate-950 font-semibold border border-cyan-400/70 text-xs font-medium hover:bg-cyan-400 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               Novo contato / testar WhatsApp
@@ -290,7 +290,7 @@ export const CrmInboxTab: React.FC<CrmInboxTabProps> = ({ data, apiFetch, onRefr
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-xs text-slate-800"
+              className="w-full px-3 py-2 rounded-lg border border-cyan-500/20 bg-[#10151D] text-xs text-slate-200"
             >
               <option value="todas">Todas as conversas ({data.conversations.length})</option>
               <option value="aberta">Abertas</option>
@@ -299,9 +299,9 @@ export const CrmInboxTab: React.FC<CrmInboxTabProps> = ({ data, apiFetch, onRefr
               <option value="resolvida">Resolvidas</option>
             </select>
           </div>
-          <div className="flex-1 overflow-y-auto divide-y divide-slate-100 max-h-[340px] xl:max-h-[600px]">
+          <div className="flex-1 overflow-y-auto divide-y divide-slate-800/80 max-h-[340px] xl:max-h-[600px]">
             {filteredConversations.length === 0 ? (
-              <p className="p-5 text-xs text-slate-500 text-center">
+              <p className="p-5 text-xs text-slate-400 text-center">
                 Nenhuma conversa na fila ainda. Clique em "Novo contato / testar WhatsApp" para iniciar.
               </p>
             ) : (
@@ -315,18 +315,18 @@ export const CrmInboxTab: React.FC<CrmInboxTabProps> = ({ data, apiFetch, onRefr
                     type="button"
                     onClick={() => setSelectedConvId(c.id)}
                     className={`w-full text-left p-3 transition-colors cursor-pointer ${
-                      active ? 'bg-blue-50/70' : 'hover:bg-slate-50'
+                      active ? 'bg-cyan-500/15' : 'hover:bg-cyan-500/10'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-medium text-slate-900 truncate">
+                      <span className="text-sm font-medium text-slate-100 truncate">
                         {contact?.nome || 'Contato'}
                       </span>
                       <span className="text-[10px] font-mono tabular-nums text-slate-400">
                         US$ {c.custoIaUsd.toFixed(4)}
                       </span>
                     </div>
-                    <p className="mt-0.5 text-xs text-slate-500 truncate">
+                    <p className="mt-0.5 text-xs text-slate-400 truncate">
                       {c.resumo || c.status.replace('_', ' ')}
                     </p>
                     <div className="mt-1 flex items-center justify-between text-[11px]">
@@ -343,24 +343,24 @@ export const CrmInboxTab: React.FC<CrmInboxTabProps> = ({ data, apiFetch, onRefr
         </aside>
 
         {/* Coluna 2: Conversa */}
-        <section className="flex flex-col min-w-0 border-b xl:border-b-0 xl:border-r border-slate-200">
+        <section className="flex flex-col min-w-0 border-b xl:border-b-0 xl:border-r border-cyan-500/20">
           {!activeConv || !activeContact ? (
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
               <Bot className="w-8 h-8 text-slate-300 mb-2" />
-              <p className="text-sm font-medium text-slate-700">Inbox Única pronta</p>
-              <p className="mt-1 text-xs text-slate-500 max-w-sm">
+              <p className="text-sm font-medium text-slate-300">Inbox Única pronta</p>
+              <p className="mt-1 text-xs text-slate-400 max-w-sm">
                 As mensagens do WhatsApp passam pelo Gerenciador (opt-out, horário, validação de identidade e custo) antes de acionar os agentes Gemini.
               </p>
             </div>
           ) : (
             <>
-              <div className="p-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <div className="p-3 border-b border-cyan-500/20 flex flex-wrap items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <h3 className="text-sm font-semibold text-slate-900 truncate">
+                  <h3 className="text-sm font-semibold text-white truncate">
                     {activeContact.nome}{' '}
-                    <span className="font-normal text-xs text-slate-500">· {activeConv.canal}</span>
+                    <span className="font-normal text-xs text-slate-400">· {activeConv.canal}</span>
                   </h3>
-                  <p className="text-[11px] text-slate-500 font-mono tabular-nums">
+                  <p className="text-[11px] text-slate-400 font-mono tabular-nums">
                     {activeConv.status.replace('_', ' ')} · {activeConv.tokensEntrada + activeConv.tokensSaida} tokens · US$ {activeConv.custoIaUsd.toFixed(4)}
                   </p>
                 </div>
@@ -369,16 +369,16 @@ export const CrmInboxTab: React.FC<CrmInboxTabProps> = ({ data, apiFetch, onRefr
                     type="button"
                     onClick={() => void handleCopilot()}
                     disabled={busy}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-cyan-500/20 bg-[#141A23] text-xs font-medium text-slate-300 hover:bg-cyan-500/10 cursor-pointer"
                   >
-                    <Sparkles className="w-3.5 h-3.5 text-[#1D4ED8]" />
+                    <Sparkles className="w-3.5 h-3.5 text-cyan-300" />
                     Copilot
                   </button>
                   <button
                     type="button"
                     onClick={() => void handleResolve()}
                     disabled={busy || activeConv.resolvida}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-emerald-700 hover:bg-emerald-50 disabled:opacity-50 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-cyan-500/20 bg-[#141A23] text-xs font-medium text-emerald-400 hover:bg-emerald-500/15 disabled:opacity-50 cursor-pointer"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     Resolver
@@ -387,15 +387,15 @@ export const CrmInboxTab: React.FC<CrmInboxTabProps> = ({ data, apiFetch, onRefr
               </div>
 
               {activeConv.resumo && (
-                <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-xs text-slate-700">
-                  <span className="font-semibold text-slate-900">Resumo Copilot:</span> {activeConv.resumo}
+                <div className="px-4 py-2.5 bg-[#10151D] border-b border-cyan-500/20 text-xs text-slate-300">
+                  <span className="font-semibold text-slate-100">Resumo Copilot:</span> {activeConv.resumo}
                   {activeConv.objecaoDetectada && (
-                    <span className="ml-2 text-amber-700">· Objeção: {activeConv.objecaoDetectada}</span>
+                    <span className="ml-2 text-amber-400">· Objeção: {activeConv.objecaoDetectada}</span>
                   )}
                 </div>
               )}
 
-              <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#F8FAFC] max-h-[420px]">
+              <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#0D1117] max-h-[420px]">
                 {activeMessages.map((msg) => {
                   const isClient = msg.autor === 'cliente';
                   return (
@@ -403,12 +403,12 @@ export const CrmInboxTab: React.FC<CrmInboxTabProps> = ({ data, apiFetch, onRefr
                       <div
                         className={`max-w-[85%] rounded-xl px-3.5 py-2.5 text-sm ${
                           isClient
-                            ? 'bg-white border border-slate-200 text-slate-900'
+                            ? 'bg-[#141A23] border border-cyan-500/20 text-slate-100'
                             : msg.autor === 'humano'
-                              ? 'bg-[#0F172A] text-white'
+                              ? 'bg-cyan-500/15 text-cyan-200 border border-cyan-400/45'
                               : msg.autor === 'sistema'
-                                ? 'bg-amber-50 border border-amber-200 text-amber-900'
-                                : 'bg-[#1D4ED8] text-white'
+                                ? 'bg-amber-950/40 border border-amber-500/35 text-amber-200'
+                                : 'bg-cyan-500 text-slate-950 font-semibold border border-cyan-400/70'
                         }`}
                       >
                         <p className="text-[10px] opacity-80 mb-1 flex items-center gap-1">
@@ -441,14 +441,14 @@ export const CrmInboxTab: React.FC<CrmInboxTabProps> = ({ data, apiFetch, onRefr
                 })}
               </div>
 
-              <div className="p-3 bg-white border-t border-slate-200 space-y-2">
+              <div className="p-3 bg-[#141A23] border-t border-cyan-500/20 space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
                       onClick={() => setMode('cliente_ia')}
                       className={`px-2.5 py-1 rounded-md font-medium cursor-pointer ${
-                        mode === 'cliente_ia' ? 'bg-[#1D4ED8] text-white' : 'bg-slate-100 text-slate-700'
+                        mode === 'cliente_ia' ? 'bg-cyan-500 text-slate-950 font-semibold border border-cyan-400/70' : 'bg-slate-900/80 text-slate-300'
                       }`}
                     >
                       Simular cliente → IA
@@ -457,13 +457,13 @@ export const CrmInboxTab: React.FC<CrmInboxTabProps> = ({ data, apiFetch, onRefr
                       type="button"
                       onClick={() => setMode('humano')}
                       className={`px-2.5 py-1 rounded-md font-medium cursor-pointer ${
-                        mode === 'humano' ? 'bg-[#0F172A] text-white' : 'bg-slate-100 text-slate-700'
+                        mode === 'humano' ? 'bg-cyan-500/15 text-cyan-200 border border-cyan-400/45' : 'bg-slate-900/80 text-slate-300'
                       }`}
                     >
                       Responder humano
                     </button>
                   </div>
-                  <div className="flex items-center gap-1 text-slate-500">
+                  <div className="flex items-center gap-1 text-slate-400">
                     <span>CSAT:</span>
                     {[1, 2, 3, 4, 5].map((n) => (
                       <button
@@ -475,7 +475,7 @@ export const CrmInboxTab: React.FC<CrmInboxTabProps> = ({ data, apiFetch, onRefr
                       >
                         <Star
                           className={`w-3.5 h-3.5 ${
-                            (activeConv.csat || 0) >= n ? 'fill-amber-400 text-amber-500' : 'text-slate-300'
+                            (activeConv.csat || 0) >= n ? 'fill-amber-400 text-amber-400' : 'text-slate-300'
                           }`}
                         />
                       </button>
@@ -497,7 +497,7 @@ export const CrmInboxTab: React.FC<CrmInboxTabProps> = ({ data, apiFetch, onRefr
                     type="button"
                     disabled={busy}
                     onClick={() => fileRef.current?.click()}
-                    className="p-2.5 min-h-[42px] min-w-[42px] rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-50 flex items-center justify-center shrink-0 cursor-pointer"
+                    className="p-2.5 min-h-[42px] min-w-[42px] rounded-lg border border-cyan-500/25 text-slate-400 hover:bg-cyan-500/10 flex items-center justify-center shrink-0 cursor-pointer"
                     title="Enviar áudio, foto ou PDF para leitura Gemini"
                   >
                     <Paperclip className="w-4 h-4" />
@@ -511,12 +511,12 @@ export const CrmInboxTab: React.FC<CrmInboxTabProps> = ({ data, apiFetch, onRefr
                         ? 'Digite como se fosse o cliente no WhatsApp...'
                         : 'Digite a resposta humana para o cliente...'
                     }
-                    className="flex-1 resize-none px-3 py-2 min-h-[42px] max-h-28 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/30"
+                    className="flex-1 resize-none px-3 py-2 min-h-[42px] max-h-28 rounded-lg border border-cyan-500/25 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400/35"
                   />
                   <button
                     type="submit"
                     disabled={busy || !draft.trim()}
-                    className="px-4 py-2.5 min-h-[42px] rounded-lg bg-[#1D4ED8] text-white text-sm font-medium hover:bg-[#1E40AF] disabled:opacity-50 inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                    className="px-4 py-2.5 min-h-[42px] rounded-lg bg-cyan-500 text-slate-950 font-semibold border border-cyan-400/70 text-sm font-medium hover:bg-cyan-400 disabled:opacity-50 inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
                   >
                     <Send className="w-4 h-4" />
                     <span className="hidden sm:inline">{busy ? '...' : 'Enviar'}</span>
@@ -529,21 +529,21 @@ export const CrmInboxTab: React.FC<CrmInboxTabProps> = ({ data, apiFetch, onRefr
 
         {/* Coluna 3: Ficha 360 */}
         <aside className="p-4 space-y-4 overflow-y-auto max-h-[600px]">
-          <h3 className="text-sm font-semibold text-slate-900">Ficha 360</h3>
+          <h3 className="text-sm font-semibold text-white">Ficha 360</h3>
           {!activeContact ? (
-            <p className="text-xs text-slate-500">Selecione uma conversa para visualizar histórico, processos, cobranças e validação.</p>
+            <p className="text-xs text-slate-400">Selecione uma conversa para visualizar histórico, processos, cobranças e validação.</p>
           ) : (
             <div className="space-y-4 text-xs">
-              <div className="space-y-1.5 pb-3 border-b border-slate-100">
-                <p className="text-sm font-semibold text-slate-900">{activeContact.nome}</p>
-                <p className="text-slate-600 font-mono">{activeContact.telefone}</p>
-                <p className="text-slate-600">
+              <div className="space-y-1.5 pb-3 border-b border-slate-800/80">
+                <p className="text-sm font-semibold text-slate-100">{activeContact.nome}</p>
+                <p className="text-slate-400 font-mono">{activeContact.telefone}</p>
+                <p className="text-slate-400">
                   Score <strong className="font-mono">{activeContact.score}</strong> ({activeContact.temperatura}) · Risco cancel.{' '}
                   <strong className="font-mono">{activeContact.riscoCancelamento}%</strong>
                 </p>
                 <div className="pt-1 flex items-center gap-2">
                   {activeContact.identidadeVerificada ? (
-                    <span className="inline-flex items-center gap-1 text-emerald-700 font-medium">
+                    <span className="inline-flex items-center gap-1 text-emerald-400 font-medium">
                       <ShieldCheck className="w-4 h-4" />
                       Identidade verificada
                     </span>
@@ -551,7 +551,7 @@ export const CrmInboxTab: React.FC<CrmInboxTabProps> = ({ data, apiFetch, onRefr
                     <button
                       type="button"
                       onClick={() => void handleVerifyIdentity()}
-                      className="inline-flex items-center gap-1 text-amber-700 font-medium hover:underline cursor-pointer"
+                      className="inline-flex items-center gap-1 text-amber-400 font-medium hover:underline cursor-pointer"
                     >
                       <ShieldAlert className="w-4 h-4" />
                       Confirmar identidade manualmente
@@ -559,21 +559,21 @@ export const CrmInboxTab: React.FC<CrmInboxTabProps> = ({ data, apiFetch, onRefr
                   )}
                 </div>
                 {activeContact.optOut && (
-                  <p className="text-red-700 font-medium">Opt-out ativo (automação bloqueada)</p>
+                  <p className="text-rose-400 font-medium">Opt-out ativo (automação bloqueada)</p>
                 )}
               </div>
 
-              <div className="space-y-1.5 pb-3 border-b border-slate-100">
-                <p className="font-semibold text-slate-800">Processos ({contactProcesses.length})</p>
+              <div className="space-y-1.5 pb-3 border-b border-slate-800/80">
+                <p className="font-semibold text-slate-200">Processos ({contactProcesses.length})</p>
                 {contactProcesses.length === 0 ? (
-                  <p className="text-slate-500">Nenhum processo vinculado.</p>
+                  <p className="text-slate-400">Nenhum processo vinculado.</p>
                 ) : (
                   contactProcesses.map((p) => (
                     <div key={p.id} className="py-1.5">
-                      <p className="font-medium text-slate-900">
+                      <p className="font-medium text-slate-100">
                         {p.codigo} · {p.titulo}
                       </p>
-                      <p className="text-slate-500 font-mono">
+                      <p className="text-slate-400 font-mono">
                         {p.etapa} · {formatCurrency(p.valor)}
                       </p>
                     </div>
@@ -581,15 +581,15 @@ export const CrmInboxTab: React.FC<CrmInboxTabProps> = ({ data, apiFetch, onRefr
                 )}
               </div>
 
-              <div className="space-y-1.5 pb-3 border-b border-slate-100">
-                <p className="font-semibold text-slate-800">Cobranças Pix ({contactCharges.length})</p>
+              <div className="space-y-1.5 pb-3 border-b border-slate-800/80">
+                <p className="font-semibold text-slate-200">Cobranças Pix ({contactCharges.length})</p>
                 {contactCharges.length === 0 ? (
-                  <p className="text-slate-500">Nenhuma cobrança registrada.</p>
+                  <p className="text-slate-400">Nenhuma cobrança registrada.</p>
                 ) : (
                   contactCharges.map((ch) => (
                     <div key={ch.id} className="py-1">
-                      <p className="text-slate-900">{ch.descricao}</p>
-                      <p className="text-slate-500 font-mono">
+                      <p className="text-slate-100">{ch.descricao}</p>
+                      <p className="text-slate-400 font-mono">
                         {formatCurrency(ch.valor)} · {ch.status} · venc. {formatDateBR(ch.vencimento)}
                       </p>
                     </div>
@@ -598,18 +598,18 @@ export const CrmInboxTab: React.FC<CrmInboxTabProps> = ({ data, apiFetch, onRefr
               </div>
 
               <form onSubmit={(e) => void handleQuickTask(e)} className="space-y-2">
-                <p className="font-semibold text-slate-800">Nova tarefa rápida</p>
+                <p className="font-semibold text-slate-200">Nova tarefa rápida</p>
                 <div className="flex gap-1.5">
                   <input
                     type="text"
                     value={taskTitle}
                     onChange={(e) => setTaskTitle(e.target.value)}
                     placeholder="Retornar ligação..."
-                    className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs"
+                    className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-cyan-500/25 text-xs"
                   />
                   <button
                     type="submit"
-                    className="px-2.5 py-1.5 rounded-lg bg-[#0F172A] text-white text-xs font-medium cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-lg bg-cyan-500/15 text-cyan-200 border border-cyan-400/45 text-xs font-medium cursor-pointer"
                   >
                     +
                   </button>
@@ -622,52 +622,52 @@ export const CrmInboxTab: React.FC<CrmInboxTabProps> = ({ data, apiFetch, onRefr
 
       {/* Modal novo contato / teste WhatsApp */}
       {showNewModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
           <form
             onSubmit={(e) => void handleStartConversation(e)}
-            className="bg-white rounded-xl border border-slate-200 w-full max-w-md p-5 space-y-3"
+            className="bg-[#141A23] rounded-xl border border-cyan-500/20 w-full max-w-md p-5 space-y-3"
           >
-            <h3 className="text-base font-semibold text-slate-900">Novo contato / iniciar WhatsApp</h3>
+            <h3 className="text-base font-semibold text-white">Novo contato / iniciar WhatsApp</h3>
             <input
               required
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               placeholder="Nome do cliente"
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-cyan-500/25 text-sm"
             />
             <input
               required
               value={newPhone}
               onChange={(e) => setNewPhone(e.target.value)}
               placeholder="Telefone / WhatsApp (ex.: 67999990000)"
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-cyan-500/25 text-sm"
             />
             <input
               value={newDoc4}
               maxLength={4}
               onChange={(e) => setNewDoc4(e.target.value.replace(/\D/g, '').slice(0, 4))}
               placeholder="4 últimos dígitos do CPF/CNPJ (opcional — validação)"
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-mono"
+              className="w-full px-3 py-2 rounded-lg border border-cyan-500/25 text-sm font-mono"
             />
             <textarea
               rows={2}
               value={newMsg}
               onChange={(e) => setNewMsg(e.target.value)}
               placeholder="Primeira mensagem recebida do cliente (opcional)"
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-cyan-500/25 text-sm"
             />
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setShowNewModal(false)}
-                className="px-3.5 py-2 rounded-lg border border-slate-300 text-sm text-slate-700 cursor-pointer"
+                className="px-3.5 py-2 rounded-lg border border-cyan-500/25 text-sm text-slate-300 cursor-pointer"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={busy}
-                className="px-4 py-2 rounded-lg bg-[#1D4ED8] text-white text-sm font-medium hover:bg-[#1E40AF] cursor-pointer"
+                className="px-4 py-2 rounded-lg bg-cyan-500 text-slate-950 font-semibold border border-cyan-400/70 text-sm font-medium hover:bg-cyan-400 cursor-pointer"
               >
                 {busy ? 'Salvando...' : 'Iniciar'}
               </button>

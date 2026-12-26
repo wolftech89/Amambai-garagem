@@ -188,15 +188,15 @@ export const CrmBillingAgendaTab: React.FC<CrmBillingAgendaTabProps> = ({
       />
 
       {/* Cobranças Pix Asaas */}
-      <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+      <section className="hud-panel p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <QrCode className="w-4 h-4 text-[#1D4ED8]" />
+            <QrCode className="w-4 h-4 text-cyan-300" />
             <div>
-              <h3 className="text-base font-semibold text-slate-900">Cobranças Pix (Asaas)</h3>
-              <p className="text-xs text-slate-500">
+              <h3 className="text-base font-semibold text-white">Cobranças Pix (Asaas)</h3>
+              <p className="text-xs text-slate-400">
                 Status:{' '}
-                <strong className={data.integrations.asaasConfigured ? 'text-emerald-700' : 'text-amber-700'}>
+                <strong className={data.integrations.asaasConfigured ? 'text-emerald-400' : 'text-amber-400'}>
                   {data.integrations.asaasConfigured
                     ? 'Asaas conectado (emissão Pix real)'
                     : 'Modo registro local (aguardando ASAAS_API_KEY no servidor)'}
@@ -211,7 +211,7 @@ export const CrmBillingAgendaTab: React.FC<CrmBillingAgendaTabProps> = ({
             required
             value={chContato}
             onChange={(e) => setChContato(e.target.value)}
-            className="px-3 py-2 rounded-lg border border-slate-300 text-xs"
+            className="px-3 py-2 rounded-lg border border-cyan-500/25 text-xs"
           >
             <option value="">Contato...</option>
             {data.contacts.map((c) => (
@@ -225,7 +225,7 @@ export const CrmBillingAgendaTab: React.FC<CrmBillingAgendaTabProps> = ({
             value={chDesc}
             onChange={(e) => setChDesc(e.target.value)}
             placeholder="Descrição"
-            className="px-3 py-2 rounded-lg border border-slate-300 text-xs md:col-span-2"
+            className="px-3 py-2 rounded-lg border border-cyan-500/25 text-xs md:col-span-2"
           />
           <input
             required
@@ -235,7 +235,7 @@ export const CrmBillingAgendaTab: React.FC<CrmBillingAgendaTabProps> = ({
             value={chValor}
             onChange={(e) => setChValor(e.target.value)}
             placeholder="Valor (R$)"
-            className="px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono"
+            className="px-3 py-2 rounded-lg border border-cyan-500/25 text-xs font-mono"
           />
           <div className="flex gap-2">
             <input
@@ -243,47 +243,47 @@ export const CrmBillingAgendaTab: React.FC<CrmBillingAgendaTabProps> = ({
               type="date"
               value={chVenc}
               onChange={(e) => setChVenc(e.target.value)}
-              className="flex-1 min-w-0 px-2 py-2 rounded-lg border border-slate-300 text-xs"
+              className="flex-1 min-w-0 px-2 py-2 rounded-lg border border-cyan-500/25 text-xs"
             />
             <button
               type="submit"
               disabled={busy || data.contacts.length === 0}
-              className="px-3 py-2 rounded-lg bg-[#1D4ED8] text-white text-xs font-medium hover:bg-[#1E40AF] disabled:opacity-50 whitespace-nowrap cursor-pointer"
+              className="px-3 py-2 rounded-lg bg-cyan-500 text-slate-950 font-semibold border border-cyan-400/70 text-xs font-medium hover:bg-cyan-400 disabled:opacity-50 whitespace-nowrap cursor-pointer"
             >
               Gerar
             </button>
           </div>
         </form>
 
-        <div className="divide-y divide-slate-100">
+        <div className="divide-y divide-slate-800/80">
           {data.charges.length === 0 ? (
-            <p className="py-5 text-center text-xs text-slate-500">Nenhuma cobrança registrada.</p>
+            <p className="py-5 text-center text-xs text-slate-400">Nenhuma cobrança registrada.</p>
           ) : (
             data.charges.map((ch) => (
               <div key={ch.id} className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-slate-900">
+                  <p className="text-sm font-medium text-slate-100">
                     {ch.descricao}{' '}
-                    <span className="font-mono text-xs text-slate-500">
+                    <span className="font-mono text-xs text-slate-400">
                       · {contactMap.get(ch.contatoId)?.nome || 'Contato'}
                     </span>
                   </p>
-                  <p className="text-xs font-mono tabular-nums text-slate-600">
+                  <p className="text-xs font-mono tabular-nums text-slate-400">
                     {formatCurrency(ch.valor)} · venc. {formatDateBR(ch.vencimento)} ·{' '}
                     <span
                       className={
                         ch.status === 'pago'
-                          ? 'text-emerald-700 font-semibold'
+                          ? 'text-emerald-400 font-semibold'
                           : ch.status === 'vencido'
-                            ? 'text-red-700 font-semibold'
-                            : 'text-amber-700'
+                            ? 'text-rose-400 font-semibold'
+                            : 'text-amber-400'
                       }
                     >
                       {ch.status}
                     </span>
                   </p>
                   {ch.comprovanteAnalise && (
-                    <p className="text-[11px] text-emerald-700 mt-0.5">
+                    <p className="text-[11px] text-emerald-400 mt-0.5">
                       Comprovante lido: {String(ch.comprovanteAnalise.resumo || 'Anexado')}
                     </p>
                   )}
@@ -296,7 +296,7 @@ export const CrmBillingAgendaTab: React.FC<CrmBillingAgendaTabProps> = ({
                         void navigator.clipboard.writeText(ch.pixCopiaCola || '');
                         notify('Código Pix copiado.');
                       }}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-700 cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-cyan-500/20 text-xs text-slate-300 cursor-pointer"
                     >
                       <Copy className="w-3 h-3" />
                       Pix
@@ -308,7 +308,7 @@ export const CrmBillingAgendaTab: React.FC<CrmBillingAgendaTabProps> = ({
                       setReceiptChargeId(ch.id);
                       receiptInputRef.current?.click();
                     }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-700 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-cyan-500/20 text-xs text-slate-300 cursor-pointer"
                   >
                     <Upload className="w-3 h-3" />
                     Ler comprovante
@@ -317,7 +317,7 @@ export const CrmBillingAgendaTab: React.FC<CrmBillingAgendaTabProps> = ({
                     <button
                       type="button"
                       onClick={() => void handleChargeStatus(ch.id, 'pago')}
-                      className="px-2.5 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-medium cursor-pointer"
+                      className="px-2.5 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-semibold border border-emerald-400/70 text-xs cursor-pointer"
                     >
                       Marcar pago
                     </button>
@@ -331,10 +331,10 @@ export const CrmBillingAgendaTab: React.FC<CrmBillingAgendaTabProps> = ({
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         {/* Agendamentos */}
-        <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+        <section className="hud-panel p-5 space-y-4">
           <div className="flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-[#1D4ED8]" />
-            <h3 className="text-base font-semibold text-slate-900">Agendamentos</h3>
+            <Calendar className="w-4 h-4 text-cyan-300" />
+            <h3 className="text-base font-semibold text-white">Agendamentos</h3>
           </div>
           <form onSubmit={(e) => void handleCreateAppt(e)} className="space-y-2">
             <div className="grid grid-cols-2 gap-2">
@@ -342,7 +342,7 @@ export const CrmBillingAgendaTab: React.FC<CrmBillingAgendaTabProps> = ({
                 required
                 value={apContato}
                 onChange={(e) => setApContato(e.target.value)}
-                className="px-3 py-2 rounded-lg border border-slate-300 text-xs"
+                className="px-3 py-2 rounded-lg border border-cyan-500/25 text-xs"
               >
                 <option value="">Contato...</option>
                 {data.contacts.map((c) => (
@@ -356,7 +356,7 @@ export const CrmBillingAgendaTab: React.FC<CrmBillingAgendaTabProps> = ({
                 type="datetime-local"
                 value={apData}
                 onChange={(e) => setApData(e.target.value)}
-                className="px-3 py-2 rounded-lg border border-slate-300 text-xs"
+                className="px-3 py-2 rounded-lg border border-cyan-500/25 text-xs"
               />
             </div>
             <div className="flex gap-2">
@@ -365,30 +365,30 @@ export const CrmBillingAgendaTab: React.FC<CrmBillingAgendaTabProps> = ({
                 value={apTitulo}
                 onChange={(e) => setApTitulo(e.target.value)}
                 placeholder="Assunto do agendamento"
-                className="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-xs"
+                className="flex-1 px-3 py-2 rounded-lg border border-cyan-500/25 text-xs"
               />
               <button
                 type="submit"
                 disabled={busy || data.contacts.length === 0}
-                className="px-3 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-medium cursor-pointer disabled:opacity-50"
+                className="px-3 py-2 rounded-lg bg-cyan-500/15 text-cyan-200 border border-cyan-400/45 text-xs font-medium cursor-pointer disabled:opacity-50"
               >
                 Agendar
               </button>
             </div>
           </form>
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-slate-800/80">
             {data.appointments.length === 0 ? (
-              <p className="py-5 text-center text-xs text-slate-500">Nenhum agendamento.</p>
+              <p className="py-5 text-center text-xs text-slate-400">Nenhum agendamento.</p>
             ) : (
               data.appointments.map((ap) => (
                 <div key={ap.id} className="py-2.5 flex items-center justify-between gap-2 text-xs">
                   <div>
-                    <p className="font-medium text-slate-900">{ap.titulo}</p>
-                    <p className="text-slate-500 font-mono">
+                    <p className="font-medium text-slate-100">{ap.titulo}</p>
+                    <p className="text-slate-400 font-mono">
                       {contactMap.get(ap.contatoId)?.nome || 'Contato'} · {formatDateTimeBR(ap.dataHora)}
                     </p>
                   </div>
-                  <span className="text-slate-600">{ap.status}</span>
+                  <span className="text-slate-400">{ap.status}</span>
                 </div>
               ))
             )}
@@ -396,10 +396,10 @@ export const CrmBillingAgendaTab: React.FC<CrmBillingAgendaTabProps> = ({
         </section>
 
         {/* Base de conhecimento aprovada */}
-        <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+        <section className="hud-panel p-5 space-y-4">
           <div className="flex items-center gap-2">
-            <BookOpen className="w-4 h-4 text-[#1D4ED8]" />
-            <h3 className="text-base font-semibold text-slate-900">
+            <BookOpen className="w-4 h-4 text-cyan-300" />
+            <h3 className="text-base font-semibold text-white">
               Base de conhecimento aprovada ({data.knowledgeBase.length})
             </h3>
           </div>
@@ -410,14 +410,14 @@ export const CrmBillingAgendaTab: React.FC<CrmBillingAgendaTabProps> = ({
                 value={kbCat}
                 onChange={(e) => setKbCat(e.target.value)}
                 placeholder="Categoria"
-                className="px-3 py-2 rounded-lg border border-slate-300 text-xs"
+                className="px-3 py-2 rounded-lg border border-cyan-500/25 text-xs"
               />
               <input
                 required
                 value={kbPerg}
                 onChange={(e) => setKbPerg(e.target.value)}
                 placeholder="Pergunta frequente"
-                className="col-span-2 px-3 py-2 rounded-lg border border-slate-300 text-xs"
+                className="col-span-2 px-3 py-2 rounded-lg border border-cyan-500/25 text-xs"
               />
             </div>
             <div className="flex gap-2">
@@ -426,36 +426,36 @@ export const CrmBillingAgendaTab: React.FC<CrmBillingAgendaTabProps> = ({
                 value={kbResp}
                 onChange={(e) => setKbResp(e.target.value)}
                 placeholder="Resposta oficial que os agentes podem afirmar"
-                className="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-xs"
+                className="flex-1 px-3 py-2 rounded-lg border border-cyan-500/25 text-xs"
               />
               <button
                 type="submit"
                 disabled={busy}
-                className="px-3 py-2 rounded-lg bg-[#1D4ED8] text-white text-xs font-medium cursor-pointer"
+                className="px-3 py-2 rounded-lg bg-cyan-500 text-slate-950 font-semibold border border-cyan-400/70 text-xs font-medium cursor-pointer"
               >
                 Aprovar
               </button>
             </div>
           </form>
-          <div className="divide-y divide-slate-100 max-h-[260px] overflow-y-auto">
+          <div className="divide-y divide-slate-800/80 max-h-[260px] overflow-y-auto">
             {data.knowledgeBase.length === 0 ? (
-              <p className="py-5 text-center text-xs text-slate-500">
+              <p className="py-5 text-center text-xs text-slate-400">
                 Cadastre respostas oficiais para impedir que os agentes inventem prazos ou preços.
               </p>
             ) : (
               data.knowledgeBase.map((item) => (
                 <div key={item.id} className="py-2.5 flex items-start justify-between gap-2 text-xs">
                   <div className="min-w-0">
-                    <p className="font-semibold text-slate-900">
+                    <p className="font-semibold text-slate-100">
                       [{item.categoria}] {item.pergunta}
                     </p>
-                    <p className="text-slate-600 mt-0.5">{item.respostaAprovada}</p>
+                    <p className="text-slate-400 mt-0.5">{item.respostaAprovada}</p>
                   </div>
                   {isAdmin && (
                     <button
                       type="button"
                       onClick={() => void handleDeleteKb(item.id)}
-                      className="p-1 text-slate-400 hover:text-red-600 cursor-pointer shrink-0"
+                      className="p-1 text-slate-400 hover:text-rose-300 cursor-pointer shrink-0"
                       title="Remover"
                     >
                       <Trash2 className="w-3.5 h-3.5" />

@@ -3,10 +3,12 @@ import { z } from 'zod';
 import {
   appendCrmAudit,
   createCrmId,
+  getIntegrationStatus,
   getRottingProcesses,
   loadCrmStore,
   saveCrmStore,
 } from './crmStore.ts';
+import { DEPLOY_ASSETS, readDeployAsset } from './deployFiles.ts';
 import { sendTelegramNotification } from './crmAgents.ts';
 import type { StoredApiKey } from './store.ts';
 import type { ApiScope } from '../src/types.ts';
@@ -42,6 +44,14 @@ export function registerOpenBotRoutes(
       authHeader: 'X-API-Key',
       baseUrl,
       openApiUrl: `${baseUrl}/api/v1/openapi.json`,
+      setupUrl: `${baseUrl}/api/v1/openbot/setup`,
+      deployAssetsUrl: `${baseUrl}/api/v1/openbot/deploy`,
+      miniAppUrl: `${baseUrl}/?miniapp=1`,
+      webhooks: {
+        whatsapp: `${baseUrl}/api/webhooks/whatsapp`,
+        telegram: `${baseUrl}/api/webhooks/telegram`,
+        asaas: `${baseUrl}/api/webhooks/asaas`,
+      },
       grantedScopes: key.scopes,
       recommendedPollingSeconds: 20,
       tools: [
@@ -93,6 +103,122 @@ export function registerOpenBotRoutes(
         'Nunca exponha dados sensíveis de processo ou cobrança quando identidadeVerificada for false.',
         'Use apenas os endpoints permitidos acima (sem SQL livre).',
       ],
+    });
+  });
+
+  // Guia de setup e checklist de variáveis (APENAS nomes e status booleano, nunca valores)
+  app.get('/api/v1/openbot/setup', requireAnyValidApiKey, (req: ApiKeyReq, res: Response) => {
+    const proto = req.header('x-forwarded-proto') || req.protocol;
+    const host = req.header('x-forwarded-host') || req.get('host') || 'localhost:3000';
+    const baseUrl = `${proto}://${host}`;
+    const status = getIntegrationStatus();
+
+    const envChecklist = [
+      {
+        service: 'Gemini IA (servidor)',
+        configured: status.geminiConfigured,
+        variables: [
+          { name: 'GEMINI_API_KEY', required: true, present: status.geminiConfigured, note: 'Chave da API Gemini configurada apenas no servidor.' },
+        ],
+      },
+      {
+        service: 'Telegram (Agente 03 + Aprovações + Mini App)',
+        configured: status.telegramConfigured,
+        variables: [
+          { name: 'TELEGRAM_BOT_TOKEN', required: false, present: status.telegramConfigured, note: 'Token do bot criado no @BotFather.' },
+          { name: 'TELEGRAM_CHAT_ID', required: false, present: Boolean(process.env.TELEGRAM_CHAT_ID), note: 'ID do chat privado do administrador para receber alertas.' },
+          { name: 'TELEGRAM_WEBHOOK_SECRET', required: false, present: Boolean(process.env.TELEGRAM_WEBHOOK_SECRET), note: 'Segredo aleatório enviado no header X-Telegram-Bot-Api-Secret-Token.' },
+        ],
+        webhookUrl: `${baseUrl}/api/webhooks/telegram`,
+        miniAppUrl: `${baseUrl}/?miniapp=1`,
+      },
+      {
+        service: 'WhatsApp (Evolution API piloto ou Cloud API oficial)',
+        configured: status.whatsappConfigured,
+        provider: status.whatsappProvider,
+        variables: [
+          { name: 'WHATSAPP_PROVIDER', required: false, present: Boolean(process.env.WHATSAPP_PROVIDER), note: 'evolution ou cloud.' },
+          { name: 'WHATSAPP_API_URL', required: false, present: Boolean(process.env.WHATSAPP_API_URL), note: 'URL base da Evolution API ou Meta Graph API.' },
+          { name: 'WHATSAPP_API_KEY', required: false, present: Boolean(process.env.WHATSAPP_API_KEY), note: 'Token de autenticação do provedor de WhatsApp.' },
+          { name: 'WHATSAPP_WEBHOOK_SECRET', required: false, present: Boolean(process.env.WHATSAPP_WEBHOOK_SECRET), note: 'Segredo validado no header X-Webhook-Secret.' },
+        ],
+        webhookUrl: `${baseUrl}/api/webhooks/whatsapp`,
+      },
+      {
+        service: 'Asaas (Cobranças Pix e webhooks)',
+        configured: status.asaasConfigured,
+        variables: [
+          { name: 'ASAAS_API_KEY', required: false, present: status.asaasConfigured, note: 'Chave de API da conta Asaas (sandbox ou produção).' },
+          { name: 'ASAAS_WEBHOOK_TOKEN', required: false, present: Boolean(process.env.ASAAS_WEBHOOK_TOKEN), note: 'Token enviado no header asaas-access-token.' },
+        ],
+        webhookUrl: `${baseUrl}/api/webhooks/asaas`,
+      },
+      {
+        service: 'Infraestrutura Docker / VPS (versão final)',
+        configured: status.databaseUrlConfigured && status.redisUrlConfigured,
+        variables: [
+          { name: 'DATABASE_URL', required: false, present: status.databaseUrlConfigured, note: 'Conexão PostgreSQL 16 + pgvector.' },
+          { name: 'REDIS_URL', required: false, present: status.redisUrlConfigured, note: 'Fila e cache Redis 7.' },
+          { name: 'BACKUP_ENCRYPTION_PASSPHRASE', required: false, present: Boolean(process.env.BACKUP_ENCRYPTION_PASSPHRASE), note: 'Frase-senha para criptografar backups diários AES-256-CBC.' },
+        ],
+      },
+    ];
+
+    res.json({
+      service: 'Amambai Garagem + CRM Cliente Único',
+      baseUrl,
+      authHeader: 'X-API-Key',
+      manifestUrl: `${baseUrl}/api/v1/openbot/manifest`,
+      openApiUrl: `${baseUrl}/api/v1/openapi.json`,
+      deployAssetsUrl: `${baseUrl}/api/v1/openbot/deploy`,
+      webhooks: {
+        whatsapp: `${baseUrl}/api/webhooks/whatsapp`,
+        telegram: `${baseUrl}/api/webhooks/telegram`,
+        asaas: `${baseUrl}/api/webhooks/asaas`,
+      },
+      miniAppUrl: `${baseUrl}/?miniapp=1`,
+      integrationsReady: {
+        gemini: status.geminiConfigured,
+        telegram: status.telegramConfigured,
+        whatsapp: status.whatsappConfigured,
+        asaas: status.asaasConfigured,
+        postgres: status.databaseUrlConfigured,
+        redis: status.redisUrlConfigured,
+      },
+      envChecklist,
+      deployAssets: DEPLOY_ASSETS.map((a) => ({
+        ...a,
+        url: `${baseUrl}/api/v1/openbot/deploy/${a.id}`,
+      })),
+      note: 'Por segurança, este endpoint retorna apenas nomes e status booleano (true/false) das variáveis — nunca valores secretos.',
+    });
+  });
+
+  // Lista templates seguros da pasta /deploy para o OpenBot provisionar a versão final
+  app.get('/api/v1/openbot/deploy', requireApiKey('crm:read'), (req: ApiKeyReq, res: Response) => {
+    const proto = req.header('x-forwarded-proto') || req.protocol;
+    const host = req.header('x-forwarded-host') || req.get('host') || 'localhost:3000';
+    const baseUrl = `${proto}://${host}`;
+    res.json({
+      assets: DEPLOY_ASSETS.map((a) => ({
+        ...a,
+        url: `${baseUrl}/api/v1/openbot/deploy/${a.id}`,
+      })),
+    });
+  });
+
+  app.get('/api/v1/openbot/deploy/:id', requireApiKey('crm:read'), (req: ApiKeyReq, res: Response) => {
+    const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const asset = readDeployAsset(rawId);
+    if (!asset) {
+      res.status(404).json({ error: 'Arquivo de deploy não encontrado.' });
+      return;
+    }
+    res.json({
+      id: asset.meta.id,
+      filename: asset.meta.filename,
+      description: asset.meta.description,
+      content: asset.content,
     });
   });
 

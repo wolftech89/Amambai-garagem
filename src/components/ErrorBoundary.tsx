@@ -20,17 +20,17 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-6">
-          <div className="max-w-md w-full bg-white border border-slate-200 rounded-xl p-6 text-center">
-            <AlertTriangle className="w-8 h-8 text-amber-600 mx-auto mb-3" />
-            <h2 className="text-lg font-semibold text-slate-900">Algo saiu do esperado</h2>
-            <p className="mt-2 text-sm text-slate-600">
+        <div className="min-h-screen hud-canvas flex items-center justify-center p-6">
+          <div className="max-w-md w-full hud-panel p-6 text-center">
+            <AlertTriangle className="w-8 h-8 text-amber-400 mx-auto mb-3" />
+            <h2 className="font-scifi text-lg font-semibold text-white">Algo saiu do esperado</h2>
+            <p className="mt-2 text-sm text-slate-400">
               Ocorreu uma falha ao carregar esta tela. Verifique sua conexão e tente novamente.
             </p>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="mt-5 inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-lg bg-[#1D4ED8] text-white text-sm font-medium hover:bg-[#1E40AF] transition-colors cursor-pointer"
+              className="mt-5 inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded border border-cyan-400/70 bg-cyan-500 text-slate-950 text-sm font-semibold hover:bg-cyan-400 transition-colors cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" />
               Recarregar sistema

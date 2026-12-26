@@ -7,13 +7,15 @@
       "properties": {
         "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "nome": { "type": "string", "minLength": 2, "maxLength": 120 },
-        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 },
-        "role": { "type": "string", "enum": ["admin_ti", "gestor", "gestor_frota", "mecanico"] },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "username": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[a-z0-9._-]+$" },
+        "authType": { "type": "string", "enum": ["firebase", "local"] },
+        "role": { "type": "string", "enum": ["admin_ti", "gestor", "rh", "gestor_frota", "mecanico"] },
         "ativo": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["uid", "nome", "email", "role", "ativo", "createdAt", "updatedAt"]
+      "required": ["uid", "nome", "role", "ativo", "createdAt", "updatedAt"]
     },
     "BusLine": {
       "title": "BusLine",
@@ -167,6 +169,103 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["conversationId", "senderId", "senderName", "senderType", "recipientId", "recipientName", "recipientType", "body", "createdAtIso", "origem", "createdBy", "createdAt"]
+    },
+    "ImprovementTicket": {
+      "title": "ImprovementTicket",
+      "description": "Solicitação de melhoria ou registro de bug enviada pelos usuários e acompanhada pelo administrador.",
+      "type": "object",
+      "properties": {
+        "tipo": { "type": "string", "enum": ["melhoria", "bug"] },
+        "titulo": { "type": "string", "minLength": 4, "maxLength": 140 },
+        "descricao": { "type": "string", "minLength": 10, "maxLength": 2000 },
+        "modulo": { "type": "string", "enum": ["dashboards", "frota_config", "financeiro", "rh", "comunicacao", "ti_sistema", "usuarios", "status_sistema", "geral"] },
+        "prioridade": { "type": "string", "enum": ["baixa", "media", "alta", "critica"] },
+        "status": { "type": "string", "enum": ["aberto", "em_analise", "em_desenvolvimento", "resolvido", "recusado"] },
+        "autorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "autorNome": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "autorRole": { "type": "string", "maxLength": 40 },
+        "respostaAdmin": { "type": "string", "maxLength": 1500 },
+        "respondidoPor": { "type": "string", "maxLength": 120 },
+        "createdAtIso": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tipo", "titulo", "descricao", "modulo", "prioridade", "status", "autorUid", "autorNome", "createdAtIso", "createdBy", "createdAt", "updatedAt"]
+    },
+    "HrEmployee": {
+      "title": "HrEmployee",
+      "description": "Ficha funcional e de saúde ocupacional de colaborador da Amambai Garagem.",
+      "type": "object",
+      "properties": {
+        "nome": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "matricula": { "type": "string", "maxLength": 32 },
+        "cpf": { "type": "string", "maxLength": 20 },
+        "cargo": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "setor": { "type": "string", "enum": ["operacao", "manutencao", "administracao", "rh", "ti"] },
+        "dataAdmissao": { "type": "string", "minLength": 10, "maxLength": 32 },
+        "dataNascimento": { "type": "string", "maxLength": 32 },
+        "telefone": { "type": "string", "maxLength": 32 },
+        "contatoEmergencia": { "type": "string", "maxLength": 140 },
+        "tipoSanguineo": { "type": "string", "enum": ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-", "nao_informado"] },
+        "alergiasCondicoes": { "type": "string", "maxLength": 400 },
+        "cnhNumero": { "type": "string", "maxLength": 24 },
+        "cnhCategoria": { "type": "string", "maxLength": 12 },
+        "cnhValidade": { "type": "string", "maxLength": 32 },
+        "toxicologicoValidade": { "type": "string", "maxLength": 32 },
+        "status": { "type": "string", "enum": ["ativo", "ferias", "afastado", "desligado"] },
+        "usuarioVinculadoUid": { "type": "string", "maxLength": 128 },
+        "observacoes": { "type": "string", "maxLength": 600 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["nome", "cargo", "setor", "dataAdmissao", "status", "createdBy", "createdAt", "updatedAt"]
+    },
+    "HrExam": {
+      "title": "HrExam",
+      "description": "Exame médico de rotina, ASO ou exame toxicológico registrado no PCMSO.",
+      "type": "object",
+      "properties": {
+        "employeeId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "employeeNome": { "type": "string", "maxLength": 120 },
+        "tipo": { "type": "string", "enum": ["admissional", "periodico", "toxicologico", "audiometria", "acuidade_visual", "eletrocardiograma", "glicemia_hemograma", "retorno_trabalho", "mudanca_funcao", "demissional", "vacina"] },
+        "descricao": { "type": "string", "minLength": 2, "maxLength": 240 },
+        "dataRealizacao": { "type": "string", "minLength": 10, "maxLength": 32 },
+        "dataVencimento": { "type": "string", "maxLength": 32 },
+        "clinicaMedico": { "type": "string", "maxLength": 140 },
+        "crmMedico": { "type": "string", "maxLength": 40 },
+        "resultado": { "type": "string", "enum": ["apto", "apto_restricoes", "inapto_temporario", "pendente"] },
+        "restricoesObservacoes": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["agendado", "realizado", "vencido", "cancelado"] },
+        "custo": { "type": "number" },
+        "origem": { "type": "string", "enum": ["web", "planilha", "api_openbot", "android"] },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["employeeId", "tipo", "descricao", "dataRealizacao", "resultado", "status", "origem", "createdBy", "createdAt", "updatedAt"]
+    },
+    "HrMedicalLeave": {
+      "title": "HrMedicalLeave",
+      "description": "Registro de atestados médicos, afastamentos e acompanhamentos de saúde.",
+      "type": "object",
+      "properties": {
+        "employeeId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "employeeNome": { "type": "string", "maxLength": 120 },
+        "tipo": { "type": "string", "enum": ["atestado_medico", "acidente_trabalho", "licenca_medica", "acompanhamento_cronico", "restricao_temporaria"] },
+        "dataInicio": { "type": "string", "minLength": 10, "maxLength": 32 },
+        "dataFim": { "type": "string", "minLength": 10, "maxLength": 32 },
+        "diasAfastamento": { "type": "number" },
+        "cidGrupo": { "type": "string", "maxLength": 40 },
+        "medicoClinica": { "type": "string", "maxLength": 140 },
+        "status": { "type": "string", "enum": ["ativo", "encerrado"] },
+        "observacoes": { "type": "string", "maxLength": 500 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["employeeId", "tipo", "dataInicio", "dataFim", "diasAfastamento", "status", "createdBy", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -201,6 +300,22 @@
     "/messages/{messageId}": {
       "schema": { "$ref": "#/entities/ChatMessage" },
       "description": "Mensagens internas entre usuários cadastrados e agentes de IA."
+    },
+    "/improvement_tickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/ImprovementTicket" },
+      "description": "Chamados de melhorias e bugs registrados pelos colaboradores."
+    },
+    "/hr_employees/{employeeId}": {
+      "schema": { "$ref": "#/entities/HrEmployee" },
+      "description": "Colaboradores e fichas médicas ocupacionais gerenciados pelo RH."
+    },
+    "/hr_exams/{examId}": {
+      "schema": { "$ref": "#/entities/HrExam" },
+      "description": "Exames médicos de rotina, ASOs e toxicológicos do PCMSO."
+    },
+    "/hr_medical_leaves/{leaveId}": {
+      "schema": { "$ref": "#/entities/HrMedicalLeave" },
+      "description": "Atestados médicos, afastamentos e acompanhamentos de saúde."
     }
   }
 }

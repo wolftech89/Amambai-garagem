@@ -72,13 +72,13 @@ export const CrmTelegramTab: React.FC<CrmTelegramTabProps> = ({
   return (
     <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
       {/* Fila de Aprovações */}
-      <section className="xl:col-span-2 bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+      <section className="xl:col-span-2 hud-panel p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-base font-semibold text-slate-900">
+            <h3 className="text-base font-semibold text-white">
               Fila de aprovações — Agente 03 ({pendingApprovals.length})
             </h3>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-400">
               Nenhuma atualização importante vai para o cliente sem confirmação humana identificada.
             </p>
           </div>
@@ -86,7 +86,7 @@ export const CrmTelegramTab: React.FC<CrmTelegramTabProps> = ({
             href={miniAppUrl}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1D4ED8] hover:underline"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-cyan-300 hover:underline"
           >
             Abrir modo Mini App
             <ExternalLink className="w-3.5 h-3.5" />
@@ -94,18 +94,18 @@ export const CrmTelegramTab: React.FC<CrmTelegramTabProps> = ({
         </div>
 
         {pendingApprovals.length === 0 ? (
-          <p className="py-8 text-center text-sm text-slate-500">
+          <p className="py-8 text-center text-sm text-slate-400">
             Nenhuma aprovação pendente agora.
           </p>
         ) : (
-          <div className="divide-y divide-slate-200">
+          <div className="divide-y divide-cyan-500/20">
             {pendingApprovals.map((apr) => {
               const contact = contactMap.get(apr.contatoId);
               const isEditing = editingId === apr.id;
               return (
                 <div key={apr.id} className="py-4 space-y-2.5">
                   <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="font-semibold text-slate-900">
+                    <span className="font-semibold text-slate-100">
                       {contact?.nome || 'Contato'} · {apr.tipo.replace('_', ' ')}
                     </span>
                     <span className="font-mono text-slate-400">
@@ -113,17 +113,17 @@ export const CrmTelegramTab: React.FC<CrmTelegramTabProps> = ({
                     </span>
                   </div>
                   {apr.resumoContexto && (
-                    <p className="text-xs text-slate-500">{apr.resumoContexto}</p>
+                    <p className="text-xs text-slate-400">{apr.resumoContexto}</p>
                   )}
                   {isEditing ? (
                     <textarea
                       rows={3}
                       value={editDraft}
                       onChange={(e) => setEditDraft(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+                      className="w-full px-3 py-2 rounded-lg border border-cyan-500/25 text-sm"
                     />
                   ) : (
-                    <p className="text-sm text-slate-800 bg-slate-50 rounded-lg p-3 whitespace-pre-wrap">
+                    <p className="text-sm text-slate-200 bg-[#10151D] rounded-lg p-3 whitespace-pre-wrap">
                       {apr.rascunhoMensagem}
                     </p>
                   )}
@@ -134,14 +134,14 @@ export const CrmTelegramTab: React.FC<CrmTelegramTabProps> = ({
                           type="button"
                           disabled={busy}
                           onClick={() => void decide(apr, 'editado_enviado', editDraft)}
-                          className="px-3 py-1.5 rounded-lg bg-[#1D4ED8] text-white text-xs font-medium cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg bg-cyan-500 text-slate-950 font-semibold border border-cyan-400/70 text-xs font-medium cursor-pointer"
                         >
                           Salvar e enviar
                         </button>
                         <button
                           type="button"
                           onClick={() => setEditingId(null)}
-                          className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs text-slate-700 cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg border border-cyan-500/25 text-xs text-slate-300 cursor-pointer"
                         >
                           Cancelar
                         </button>
@@ -152,7 +152,7 @@ export const CrmTelegramTab: React.FC<CrmTelegramTabProps> = ({
                           type="button"
                           disabled={busy}
                           onClick={() => void decide(apr, 'aprovado')}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-medium hover:bg-emerald-800 cursor-pointer"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-semibold border border-emerald-400/70 text-xs hover:bg-emerald-400 cursor-pointer"
                         >
                           <Check className="w-3.5 h-3.5" />
                           Aprovar
@@ -163,7 +163,7 @@ export const CrmTelegramTab: React.FC<CrmTelegramTabProps> = ({
                             setEditingId(apr.id);
                             setEditDraft(apr.rascunhoMensagem);
                           }}
-                          className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-800 hover:bg-slate-50 cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg border border-cyan-500/25 bg-[#141A23] text-xs font-medium text-slate-200 hover:bg-cyan-500/10 cursor-pointer"
                         >
                           Editar
                         </button>
@@ -171,7 +171,7 @@ export const CrmTelegramTab: React.FC<CrmTelegramTabProps> = ({
                           type="button"
                           disabled={busy}
                           onClick={() => void decide(apr, 'escalado')}
-                          className="px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50 text-xs font-medium text-amber-900 cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg border border-amber-500/45 bg-amber-950/40 text-xs font-medium text-amber-200 cursor-pointer"
                         >
                           Escalar
                         </button>
@@ -179,7 +179,7 @@ export const CrmTelegramTab: React.FC<CrmTelegramTabProps> = ({
                           type="button"
                           disabled={busy}
                           onClick={() => void decide(apr, 'rejeitado')}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-red-200 text-xs font-medium text-red-700 hover:bg-red-50 cursor-pointer"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-rose-500/35 text-xs font-medium text-rose-400 hover:bg-rose-500/15 cursor-pointer"
                         >
                           <X className="w-3.5 h-3.5" />
                           Rejeitar
@@ -194,12 +194,12 @@ export const CrmTelegramTab: React.FC<CrmTelegramTabProps> = ({
         )}
 
         {historyApprovals.length > 0 && (
-          <div className="pt-4 border-t border-slate-200 space-y-2">
-            <p className="text-xs font-semibold text-slate-500">Últimas decisões</p>
-            <div className="divide-y divide-slate-100 text-xs">
+          <div className="pt-4 border-t border-cyan-500/20 space-y-2">
+            <p className="text-xs font-semibold text-slate-400">Últimas decisões</p>
+            <div className="divide-y divide-slate-800/80 text-xs">
               {historyApprovals.map((apr) => (
                 <div key={apr.id} className="py-2 flex items-center justify-between gap-2">
-                  <span className="text-slate-700 truncate">
+                  <span className="text-slate-300 truncate">
                     {contactMap.get(apr.contatoId)?.nome || 'Contato'} — {apr.status.replace('_', ' ')}
                   </span>
                   <span className="text-slate-400 font-mono shrink-0">
@@ -213,14 +213,14 @@ export const CrmTelegramTab: React.FC<CrmTelegramTabProps> = ({
       </section>
 
       {/* Terminal de comandos Telegram */}
-      <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+      <section className="hud-panel p-5 space-y-4">
         <div className="flex items-center gap-2">
-          <Terminal className="w-4 h-4 text-[#1D4ED8]" />
-          <h3 className="text-base font-semibold text-slate-900">Comandos do Telegram</h3>
+          <Terminal className="w-4 h-4 text-cyan-300" />
+          <h3 className="text-base font-semibold text-white">Comandos do Telegram</h3>
         </div>
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-slate-400">
           Status do bot:{' '}
-          <strong className={data.integrations.telegramConfigured ? 'text-emerald-700' : 'text-amber-700'}>
+          <strong className={data.integrations.telegramConfigured ? 'text-emerald-400' : 'text-amber-400'}>
             {data.integrations.telegramConfigured ? 'Conectado via webhook' : 'Aguardando TELEGRAM_BOT_TOKEN'}
           </strong>
         </p>
@@ -231,13 +231,13 @@ export const CrmTelegramTab: React.FC<CrmTelegramTabProps> = ({
               type="button"
               disabled={busy}
               onClick={() => void runCmd(cmd)}
-              className="px-3 py-1.5 rounded-lg bg-[#0F172A] text-white text-xs font-mono hover:bg-slate-800 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-cyan-500/15 text-cyan-200 border border-cyan-400/45 text-xs font-mono hover:bg-cyan-500/25 cursor-pointer"
             >
               {cmd}
             </button>
           ))}
         </div>
-        <pre className="p-3.5 rounded-lg bg-slate-900 text-slate-100 text-xs font-mono whitespace-pre-wrap min-h-[200px] overflow-x-auto">
+        <pre className="p-3.5 rounded-lg bg-[#0D1117] text-cyan-100 border border-cyan-500/20 text-xs font-mono whitespace-pre-wrap min-h-[200px] overflow-x-auto">
           {commandOut || 'Clique em um comando acima para ver a resposta instantânea do Agente 03.'}
         </pre>
       </section>

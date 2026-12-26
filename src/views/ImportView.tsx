@@ -449,19 +449,19 @@ export const ImportView: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Indicador de etapas simples */}
-      <div className="flex items-center gap-3 text-xs font-medium text-slate-500 flex-wrap">
-        <span className={step === 1 ? 'text-[#1D4ED8] font-semibold' : ''}>1. Escolher destino e arquivo</span>
+      <div className="flex items-center gap-3 text-xs font-medium text-slate-400 flex-wrap">
+        <span className={step === 1 ? 'text-cyan-300 font-semibold' : ''}>1. Escolher destino e arquivo</span>
         <ArrowRight className="w-3.5 h-3.5 text-slate-300" />
-        <span className={step === 2 ? 'text-[#1D4ED8] font-semibold' : ''}>2. Mapear colunas e validar</span>
+        <span className={step === 2 ? 'text-cyan-300 font-semibold' : ''}>2. Mapear colunas e validar</span>
         <ArrowRight className="w-3.5 h-3.5 text-slate-300" />
-        <span className={step === 3 ? 'text-[#1D4ED8] font-semibold' : ''}>3. Concluído</span>
+        <span className={step === 3 ? 'text-cyan-300 font-semibold' : ''}>3. Concluído</span>
       </div>
 
       {step === 1 && (
-        <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-6">
+        <div className="hud-panel p-5 sm:p-6 space-y-6">
           <div>
-            <h2 className="text-base font-semibold text-slate-900">1. O que você deseja importar?</h2>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <h2 className="text-base font-semibold text-white">1. O que você deseja importar?</h2>
+            <p className="text-xs text-slate-400 mt-0.5">
               Aceita arquivos Excel (.xlsx, .xls) ou CSV com datas brasileiras (DD/MM/AAAA) e valores em R$.
             </p>
             <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -475,29 +475,29 @@ export const ImportView: React.FC = () => {
                     onClick={() => setTarget(key)}
                     className={`text-left p-4 rounded-xl border transition-colors cursor-pointer ${
                       selected
-                        ? 'border-[#1D4ED8] bg-blue-50/40'
-                        : 'border-slate-200 hover:border-slate-300 bg-white'
+                        ? 'border-cyan-400 bg-cyan-500/10'
+                        : 'border-cyan-500/20 hover:border-cyan-400/40 bg-[#141A23]'
                     }`}
                   >
-                    <p className="text-sm font-semibold text-slate-900">{item.label}</p>
-                    <p className="mt-1 text-xs text-slate-600 leading-relaxed">{item.description}</p>
+                    <p className="text-sm font-semibold text-slate-100">{item.label}</p>
+                    <p className="mt-1 text-xs text-slate-400 leading-relaxed">{item.description}</p>
                   </button>
                 );
               })}
             </div>
           </div>
 
-          <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="pt-4 border-t border-cyan-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <button
               type="button"
               onClick={() => handleDownloadTemplate(target)}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-lg border border-cyan-500/25 bg-[#141A23] text-sm font-medium text-slate-300 hover:bg-cyan-500/10 cursor-pointer"
             >
               <Download className="w-4 h-4" />
               Baixar modelo ({cfg.label})
             </button>
 
-            <label className="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] rounded-lg bg-[#1D4ED8] text-white text-sm font-medium hover:bg-[#1E40AF] cursor-pointer">
+            <label className="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] rounded-lg bg-cyan-500 text-slate-950 font-semibold border border-cyan-400/70 text-sm font-medium hover:bg-cyan-400 cursor-pointer">
               <Upload className="w-4 h-4" />
               Selecionar planilha (.xlsx / .csv)
               <input
@@ -511,8 +511,8 @@ export const ImportView: React.FC = () => {
 
           {(target === 'fuel_logs' || target === 'mileage_logs' || target === 'maintenances') &&
             buses.length === 0 && (
-              <div className="flex items-start gap-2.5 p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-700" />
+              <div className="flex items-start gap-2.5 p-3 rounded-lg bg-amber-950/40 border border-amber-500/35 text-xs text-amber-200">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
                 <span>
                   Importante: importe primeiro a planilha de <strong>Ônibus (Frota)</strong> para vincular automaticamente os registros pelo prefixo ou placa.
                 </span>
@@ -523,36 +523,36 @@ export const ImportView: React.FC = () => {
 
       {step === 2 && (
         <div className="space-y-4">
-          <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+          <div className="hud-panel p-5 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
-                <h2 className="text-base font-semibold text-slate-900">
+                <h2 className="text-base font-semibold text-white">
                   Mapear colunas · {cfg.label}
                 </h2>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-400">
                   Arquivo: <span className="font-mono">{fileName}</span> ({rawRows.length} linha(s) lidas)
                 </p>
               </div>
               <button
                 type="button"
                 onClick={reset}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-cyan-100 cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 Trocar arquivo
               </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-2 border-t border-slate-100">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-2 border-t border-slate-800/80">
               {cfg.fields.map((field) => (
                 <div key={field.key}>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
-                    {field.label} {field.required && <span className="text-red-600">*</span>}
+                  <label className="block text-xs font-medium text-slate-300 mb-1">
+                    {field.label} {field.required && <span className="text-rose-400">*</span>}
                   </label>
                   <select
                     value={mapping[field.key] || ''}
                     onChange={(e) => setMapping({ ...mapping, [field.key]: e.target.value })}
-                    className="w-full min-h-[40px] px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-800"
+                    className="w-full min-h-[40px] px-3 py-1.5 rounded-lg border border-cyan-500/25 bg-[#141A23] text-xs text-slate-200"
                   >
                     <option value="">Ignorar coluna</option>
                     {headers.map((h) => (
@@ -566,40 +566,40 @@ export const ImportView: React.FC = () => {
             </div>
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+          <div className="hud-panel p-5 space-y-4">
             <div className="flex flex-wrap items-center gap-6 text-sm">
               <div>
-                <span className="text-xs text-slate-500 block">Prontas para importar</span>
-                <span className="font-mono tabular-nums font-semibold text-emerald-700">
+                <span className="text-xs text-slate-400 block">Prontas para importar</span>
+                <span className="font-mono tabular-nums font-semibold text-emerald-400">
                   {processed.valid.length}
                 </span>
               </div>
               <div>
-                <span className="text-xs text-slate-500 block">Com erro / ignoradas</span>
-                <span className="font-mono tabular-nums font-semibold text-amber-700">
+                <span className="text-xs text-slate-400 block">Com erro / ignoradas</span>
+                <span className="font-mono tabular-nums font-semibold text-amber-400">
                   {processed.errors.length}
                 </span>
               </div>
             </div>
 
             {processed.errors.length > 0 && (
-              <div className="max-h-40 overflow-y-auto border border-amber-200 bg-amber-50 rounded-lg p-3 space-y-1 text-xs text-amber-950">
+              <div className="max-h-40 overflow-y-auto border border-amber-500/35 bg-amber-950/40 rounded-lg p-3 space-y-1 text-xs text-amber-100">
                 {processed.errors.slice(0, 20).map((err, i) => (
                   <p key={i} className="font-mono">
                     Linha {err.line}: {err.reason}
                   </p>
                 ))}
                 {processed.errors.length > 20 && (
-                  <p className="text-amber-800">+ {processed.errors.length - 20} linha(s) com alerta.</p>
+                  <p className="text-amber-300">+ {processed.errors.length - 20} linha(s) com alerta.</p>
                 )}
               </div>
             )}
 
-            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pt-2 border-t border-slate-100">
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pt-2 border-t border-slate-800/80">
               <button
                 type="button"
                 onClick={reset}
-                className="w-full sm:w-auto px-4 py-2.5 min-h-[44px] rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+                className="w-full sm:w-auto px-4 py-2.5 min-h-[44px] rounded-lg border border-cyan-500/25 bg-[#141A23] text-sm font-medium text-slate-300 hover:bg-cyan-500/10 cursor-pointer"
               >
                 Cancelar
               </button>
@@ -607,7 +607,7 @@ export const ImportView: React.FC = () => {
                 type="button"
                 disabled={importing || processed.valid.length === 0}
                 onClick={() => void handleConfirmImport()}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] rounded-lg bg-[#1D4ED8] text-white text-sm font-medium hover:bg-[#1E40AF] disabled:opacity-60 cursor-pointer"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] rounded-lg bg-cyan-500 text-slate-950 font-semibold border border-cyan-400/70 text-sm font-medium hover:bg-cyan-400 disabled:opacity-60 cursor-pointer"
               >
                 <FileSpreadsheet className="w-4 h-4" />
                 {importing
@@ -620,17 +620,17 @@ export const ImportView: React.FC = () => {
       )}
 
       {step === 3 && (
-        <div className="bg-white border border-slate-200 rounded-xl p-8 text-center">
-          <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto mb-3" />
-          <h2 className="text-lg font-semibold text-slate-900">Importação concluída</h2>
-          <p className="mt-1.5 text-sm text-slate-600">
+        <div className="hud-panel p-8 text-center">
+          <CheckCircle2 className="w-10 h-10 text-emerald-400 mx-auto mb-3" />
+          <h2 className="text-lg font-semibold text-white">Importação concluída</h2>
+          <p className="mt-1.5 text-sm text-slate-400">
             <strong className="font-mono">{importedCount}</strong> registro(s) foram gravados em{' '}
             <strong>{cfg.label}</strong> e já estão sincronizados na nuvem.
           </p>
           <button
             type="button"
             onClick={reset}
-            className="mt-5 px-5 py-2.5 min-h-[44px] rounded-lg bg-[#1D4ED8] text-white text-sm font-medium hover:bg-[#1E40AF] cursor-pointer"
+            className="mt-5 px-5 py-2.5 min-h-[44px] rounded-lg bg-cyan-500 text-slate-950 font-semibold border border-cyan-400/70 text-sm font-medium hover:bg-cyan-400 cursor-pointer"
           >
             Importar outra planilha
           </button>

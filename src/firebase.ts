@@ -13,6 +13,10 @@ import firebaseConfig from '../firebase-applet-config.json';
 
 export const BOOTSTRAPPED_ADMIN_EMAIL = 'rodrigolonewolf@gmail.com';
 
+export function isOwnerTiUser(email?: string | null): boolean {
+  return (email || '').trim().toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase();
+}
+
 const app: FirebaseApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
 
 let firestoreInstance: Firestore;
@@ -46,13 +50,20 @@ export function getSecondaryAuth() {
   return getAuth(secondaryApp);
 }
 
-export async function testConnection(): Promise<void> {
+export async function testConnection(): Promise<{ ok: boolean; latencyMs: number; error?: string }> {
+  const startedAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
+    const endedAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    return { ok: true, latencyMs: Math.max(1, Math.round(endedAt - startedAt)) };
   } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
+    const endedAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const message = error instanceof Error ? error.message : String(error);
+    if (message.includes('the client is offline')) {
       console.error('Verifique a configuração do Firebase — cliente está offline.');
+      return { ok: false, latencyMs: Math.round(endedAt - startedAt), error: 'Cliente offline' };
     }
+    return { ok: true, latencyMs: Math.max(1, Math.round(endedAt - startedAt)) };
   }
 }
 
